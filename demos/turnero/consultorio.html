@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Atención Médica - Centro de ojos SPINA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .status-waiting {
+            background: rgba(255, 255, 255, 0.1);
+            color: #aaa;
+        }
+
+        .ticket-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid #333;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        #configOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .active-ticket-box {
+            background: radial-gradient(circle at top right, #1e1b4b, #000);
+            border: 2px solid var(--accent-primary);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        /* Modal Derivar */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #111;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 400px;
+            border: 1px solid #444;
+        }
+    </style>
+</head>
+
+<body style="padding-top: 40px; background: #0c0e14;">
+
+    <!-- CUSTOM PREMIUM TITLE BAR (Removes Python Icon) -->
+    <div id="custom-title-bar"
+        style="position:fixed; top:0; left:0; width:100%; height:40px; background:#1a1c4d; display:flex; justify-content:space-between; align-items:center; padding: 0 20px; z-index:20000; -webkit-app-region: drag; color:white; font-family: 'Outfit', sans-serif;">
+
+        <div style="display:flex; align-items:center; gap:12px;">
+            <img src="logo_spina.png" style="height:20px;">
+            <span style="font-size:12px; font-weight:600; letter-spacing:1px; opacity:0.8;">CONSULTORIO - CENTRO DE
+                OJOS SPINA</span>
+        </div>
+        <div style="display:flex; height:100%;">
+            <div onclick="window.minimize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">_</div>
+            <div onclick="window.toggle_maximize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">⬜</div>
+            <div onclick="window.close()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer; background:#c42b1c;"
+                class="title-btn-close">×</div>
+        </div>
+    </div>
+    <style>
+        .title-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .title-btn-close:hover {
+            background: #e81123 !important;
+        }
+    </style>
+    <script>
+        window.close = () => { window.pywebview.api.close(); }
+        window.minimize = () => { window.pywebview.api.minimize(); }
+        window.toggle_maximize = () => { window.pywebview.api.toggle_maximize(); }
+    </script>
+
+    <div id="configOverlay">
+        <div class="glass-card" style="padding:3rem; width:450px; text-align:center;">
+            <h2 style="margin-bottom:1rem;">Configuración de Red</h2>
+            <p style="opacity:0.6; font-size:0.9rem;">Escriba la IP de la computadora central (Recepción)</p>
+            <input type="text" id="cfgServerIp" placeholder="Ej: 192.168.1.50"
+                style="width:100%; padding:1rem; margin:1.5rem 0; background:#222; color:white; border:1px solid #444; border-radius:8px;">
+            <button class="btn btn-primary" style="width:100%; padding:1rem; margin-bottom: 1rem;"
+                onclick="saveConfig()">Conectar Sistema</button>
+            <button class="btn btn-secondary"
+                style="width:100%; padding:0.8rem; background: transparent; border: 1px solid #444;"
+                onclick="document.getElementById('configOverlay').style.display='none'">Cancelar</button>
+            <p style="margin-top:0.8rem; font-size:1.1rem; opacity:0.6; color: #475569; font-weight: bold;">Puerto
+                predeterminado: 5001</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <header
+            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom:1px solid #333; padding-bottom:1rem;">
+            <div style="display:flex; align-items:center; gap:1.5rem;">
+                <img src="logo_spina.png" alt="Logo" style="height:60px;">
+                <div>
+                    <h1 style="font-size:1.6rem; font-weight:800; color:var(--accent-primary);">PANEL DE ATENCIÓN</h1>
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-top:0.3rem;">
+                        <span id="label_text" style="font-size:0.9rem; opacity:0.6;">Puesto:</span>
+                        <select id="counterSelect" onchange="changeCounter()"
+                            style="padding:8px 12px; font-size:1rem; background: #222; color:white; border:1px solid var(--accent-primary); border-radius: 6px; cursor: pointer; min-width: 150px;"></select>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+                <div id="clock" style="font-size:1.3rem; font-weight:600;">00:00</div>
+                <div style="display: flex; align-items: center; gap: 0.8rem;">
+                    <div id="connectionStatus" style="font-size:0.7rem; color:#10b981;">● CONECTADO</div>
+                    <div onclick="document.getElementById('configOverlay').style.display='flex'"
+                        style="cursor: pointer; background: rgba(255,255,255,0.05); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+                        <span style="font-size: 1.2rem;">⚙️</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:2.5rem;">
+
+            <div>
+                <div class="active-ticket-box">
+                    <span style="text-transform:uppercase; font-size:0.75rem; letter-spacing:3px; opacity:0.6;">Paciente
+                        Actual</span>
+                    <div id="currentNum"
+                        style="font-size:7rem; font-weight:800; color:white; margin:0.5rem 0; line-height:1;">--</div>
+                    <div id="currentService"
+                        style="font-size: 1.4rem; opacity: 0.8; text-transform: uppercase; font-weight: 600;">--</div>
+
+                    <!-- PATIENT DATA BOX -->
+                    <div id="patientData"
+                        style="margin-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.5rem; display: none; text-align: left;">
+                        <div style="font-size: 0.75rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px;">
+                            Datos del Paciente</div>
+                        <div id="patientName"
+                            style="font-size: 1.3rem; font-weight: 700; color: white; margin: 0.3rem 0;">--</div>
+                        <div id="patientDni" style="font-size: 1rem; opacity: 0.8;">DNI: --</div>
+                        <div id="appointmentInfo"
+                            style="margin-top: 0.8rem; padding: 0.6rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; display: none;">
+                            <div
+                                style="font-size: 0.7rem; color: #10b981; font-weight: 800; text-transform: uppercase;">
+                                Turno Programado</div>
+                            <div id="appointmentSpecialty" style="font-size: 1rem; font-weight: 600; color: #10b981;">--
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary"
+                            style="width: 100%; font-size: 0.85rem; padding: 0.8rem; margin-top: 1.2rem; background: #303387; border: none;"
+                            onclick="openPatientRecord()">
+                            📄 VER/EDITAR FICHA
+                        </button>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-primary" style="padding:1.5rem; font-size:1.1rem; grid-column: span 2;"
+                        onclick="callNext()">🚀 LLAMAR SIGUIENTE</button>
+                    <button class="btn btn-secondary" style="padding:1.2rem;" onclick="performAction('recall')">🔔
+                        RE-LLAMAR</button>
+                    <button class="btn btn-secondary" style="padding:1.2rem;" onclick="openDerivar()">🔄
+                        DERIVAR</button>
+                    <button class="btn btn-secondary"
+                        style="background:#10b981; grid-column: span 2; padding:1.2rem; color:white;"
+                        onclick="performAction('finish')">✅ FINALIZAR Y LIBERAR</button>
+                </div>
+            </div>
+
+            <div>
+                <h3
+                    style="text-transform:uppercase; font-size:0.8rem; opacity:0.5; margin-bottom:1.5rem; border-bottom:1px solid #333; padding-bottom:0.5rem; letter-spacing:1px; display: flex; justify-content: space-between;">
+                    <span>Pacientes Derivados</span>
+                    <span id="queueCount"
+                        style="font-size: 0.7rem; background: var(--accent-primary); color: white; padding: 2px 8px; border-radius: 10px; display: none;">0</span>
+                </h3>
+                <div id="queueList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DERIVAR -->
+    <div id="modalDerivar" class="modal">
+        <div class="modal-content">
+            <h3>Derivar Paciente</h3>
+            <p style="opacity:0.6; font-size:0.8rem; margin-bottom:1rem;">Seleccione el servicio de destino:</p>
+            <select id="transferServiceSelect"
+                style="width:100%; padding:0.8rem; margin-bottom:1.5rem; background:#222; color:white; border:1px solid #444;"></select>
+            <div style="display:flex; gap:1rem;">
+                <button class="btn btn-secondary" style="flex:1;" onclick="closeDerivar()">Cancelar</button>
+                <button class="btn btn-primary" style="flex:1;" onclick="confirmTransfer()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <img src="logo_spina.png"
+        style="position:fixed; bottom:20px; right:20px; height:50px; opacity:0.25; pointer-events:none; z-index:9999;"
+        alt="Watermark">
+    <script src="shared.js"></script>
+    <script>
+        let currentTicket = null;
+        let selectedCounterId = null;
+        let lastStateQueue = [];
+
+        async function saveConfig() {
+            try {
+                const ip = document.getElementById('cfgServerIp').value.trim();
+                localStorage.setItem('sga_server_ip', ip);
+
+                // Persistir también en el backend de Python si existe
+                if (window.pywebview && window.pywebview.api) {
+                    try {
+                        await window.pywebview.api.save_ip(ip);
+                    } catch (e) { console.error("Error guardando en Python:", e); }
+                }
+
+                window.location.href = window.location.pathname + "?reload=" + Date.now();
+            } catch (err) {
+                console.error("Error en saveConfig:", err);
+                alert("Error al guardar la configuración.");
+            }
+        }
+
+        async function init() {
+            const savedIp = await syncServerIp();
+
+            if (savedIp) {
+                document.getElementById('cfgServerIp').value = savedIp;
+            }
+
+            if (!savedIp || savedIp.trim() === "") {
+                document.getElementById('configOverlay').style.display = 'flex';
+                return;
+            }
+
+            try {
+                // CARGAR CONFIGURACIÓN Y SERVICIOS (CRÍTICO PARA DERIVAR)
+                const config = await applyBranding();
+                if (config.counter_label) document.getElementById('label_text').innerText = config.counter_label + ":";
+
+                await loadCounters();
+                await loadAllServices(); // Carga los servicios en el modal de derivación
+
+                setInterval(update, 2000);
+                update();
+
+                setInterval(() => {
+                    document.getElementById('clock').innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                }, 1000);
+            } catch (e) {
+                console.warn("Fallo de conexión inicial, mostrando configuración.");
+                document.getElementById('configOverlay').style.display = 'flex';
+                document.getElementById('connectionStatus').innerText = "● ERROR DE RED";
+                document.getElementById('connectionStatus').style.color = "#ef4444";
+            }
+        }
+
+        async function loadCounters() {
+            try {
+                console.log("Cargando puestos...");
+                const res = await apiFetch('/api/counters');
+                let counters = await res.json();
+
+                // FILTRO: El médico solo puede elegir Puestos de tipo "consultorio"
+                counters = counters.filter(c => c.type === 'consultation');
+
+                const sel = document.getElementById('counterSelect');
+
+                if (counters.length === 0) {
+                    sel.innerHTML = '<option value="">No hay puestos creados</option>';
+                    return;
+                }
+
+                sel.innerHTML = counters.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                selectedCounterId = localStorage.getItem('sga_last_counter') || (counters[0] ? counters[0].id : null);
+                if (selectedCounterId) sel.value = selectedCounterId;
+                console.log("Puesto seleccionado:", selectedCounterId);
+            } catch (e) {
+                console.error("Error cargando puestos:", e);
+                document.getElementById('connectionStatus').innerText = "● DESCONECTADO";
+                document.getElementById('connectionStatus').style.color = "#ef4444";
+            }
+        }
+
+        async function loadAllServices() {
+            try {
+                console.log("Cargando destinos para derivación...");
+                const rSvc = await apiFetch('/api/services');
+                const services = await rSvc.json();
+
+                const select = document.getElementById('transferServiceSelect');
+                if (!select) return;
+
+                // FILTRO: El médico solo puede derivar de vuelta a RECEPCIÓN
+                const receptionSvc = services.find(s => s.name === 'Recepción');
+
+                let html = '<optgroup label="➔ DESTINO PERMITIDO">';
+                if (receptionSvc) {
+                    html += `<option value="svc:${receptionSvc.name}">${receptionSvc.name}</option>`;
+                } else {
+                    html += `<option value="">No se encontró el servicio Recepción</option>`;
+                }
+                html += '</optgroup>';
+
+                select.innerHTML = html;
+                console.log("Destinos de derivación restringidos a Recepción.");
+            } catch (e) {
+                console.error("Error cargando destinos de derivación:", e);
+            }
+        }
+
+        function changeCounter() {
+            selectedCounterId = document.getElementById('counterSelect').value;
+            localStorage.setItem('sga_last_counter', selectedCounterId);
+            update();
+        }
+
+        async function update() {
+            try {
+                const state = await getState();
+                document.getElementById('connectionStatus').innerText = "● CONECTADO";
+                document.getElementById('connectionStatus').style.color = "#10b981";
+
+                currentTicket = state.active.find(t => String(t.counter_id) === String(selectedCounterId));
+
+                if (currentTicket) {
+                    document.getElementById('currentNum').innerText = currentTicket.code;
+                    document.getElementById('currentService').innerText = currentTicket.service;
+
+                    // Handle Patient Data
+                    const dni = currentTicket.meta ? currentTicket.meta.dni : null;
+                    if (dni) {
+                        fetchPatientInfo(dni);
+                    } else {
+                        document.getElementById('patientData').style.display = 'none';
+                    }
+                } else {
+                    document.getElementById('currentNum').innerText = "--";
+                    document.getElementById('currentService').innerText = "SIN TICKET";
+                    document.getElementById('patientData').style.display = 'none';
+                }
+
+                const qList = document.getElementById('queueList');
+
+                // FILTRO ESTRICTO: Solo mostrar tickets derivados a este puesto
+                const myTickets = state.queue.filter(t => t.counter_id && String(t.counter_id) === String(selectedCounterId));
+                lastStateQueue = state.queue; // Guardar referencia completa para validación
+
+                const countBadge = document.getElementById('queueCount');
+                const callBtn = document.querySelector('button[onclick="callNext()"]');
+                if (countBadge) {
+                    countBadge.innerText = myTickets.length;
+                    countBadge.style.display = myTickets.length ? 'inline-block' : 'none';
+
+                    if (callBtn) {
+                        if (myTickets.length > 0) {
+                            callBtn.innerHTML = `🚀 LLAMAR PACIENTE DERIVADO (${myTickets.length})`;
+                            callBtn.style.background = 'var(--accent-primary)';
+                            callBtn.style.boxShadow = '0 0 20px rgba(99, 102, 241, 0.4)';
+                        } else {
+                            callBtn.innerHTML = `🚀 LLAMAR SIGUIENTE GENERAL`;
+                            callBtn.style.background = '#334155';
+                            callBtn.style.boxShadow = 'none';
+                        }
+                    }
+                }
+
+                qList.innerHTML = myTickets.length ? '' : '<div style="opacity:0.3; text-align:center; padding:2rem;">No hay pacientes derivados</div>';
+
+                myTickets.forEach(t => {
+                    qList.innerHTML += `
+                        <div class="ticket-card">
+                            <div>
+                                <div style="font-size:1.3rem; font-weight:800; color:white;">${t.code}</div>
+                                <div style="font-size:0.75rem; opacity:0.6; text-transform:uppercase;">${t.service}</div>
+                            </div>
+                            <span class="status-badge status-waiting">Derivado</span>
+                        </div>`;
+                });
+            } catch (e) {
+                document.getElementById('connectionStatus').innerText = "● ERROR RED";
+                document.getElementById('connectionStatus').style.color = "#ef4444";
+            }
+        }
+
+        async function openDerivar() {
+            console.log("Abriendo derivación. Ticket actual:", currentTicket);
+            if (!currentTicket) {
+                alert("No hay ningún paciente siendo atendido en este puesto actualmente para poder derivar.");
+                return;
+            }
+            // Recargar destinos por si se agregaron nuevos consultorios
+            await loadAllServices();
+            document.getElementById('modalDerivar').style.display = 'flex';
+        }
+        function closeDerivar() { document.getElementById('modalDerivar').style.display = 'none'; }
+
+        async function confirmTransfer() {
+            const select = document.getElementById('transferServiceSelect');
+            const selection = select.value;
+
+            if (!selection) return alert("Debe seleccionar un destino.");
+            if (!currentTicket) return alert("Error: Se perdió la referencia del ticket.");
+
+            let body = { ticket_id: currentTicket.id };
+            if (selection.startsWith('svc:')) {
+                body.new_service = selection.replace('svc:', '');
+            } else if (selection.startsWith('cnt:')) {
+                body.new_counter_id = parseInt(selection.replace('cnt:', ''));
+            }
+
+            try {
+                console.log("Derivando ticket con body:", body);
+                const res = await apiFetch('/api/tickets/transfer', {
+                    method: 'POST',
+                    body: JSON.stringify(body)
+                });
+                const result = await res.json();
+                if (result.success) {
+                    console.log("Derivación exitosa");
+                    closeDerivar();
+                    update();
+                } else {
+                    alert("Error servidor: " + result.error);
+                }
+            } catch (e) {
+                console.error("Error en derivación:", e);
+                alert("Error técnico al conectar con el servidor.");
+            }
+        }
+
+        async function callNext() {
+            // Validación de seguridad para Médicos
+            const hasDerivados = lastStateQueue.some(t => t.counter_id && String(t.counter_id) === String(selectedCounterId));
+
+            if (!hasDerivados) {
+                if (!confirm("⚠️ No hay pacientes derivados en espera.\n\n¿Desea llamar al siguiente paciente GENERAL de la sala de espera?")) {
+                    return;
+                }
+            }
+
+            try {
+                const res = await apiFetch('/api/tickets/call_next', {
+                    method: 'POST',
+                    body: JSON.stringify({ counter_id: selectedCounterId })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    update();
+                } else {
+                    alert(result.error || "No hay pacientes para este puesto.");
+                }
+            } catch (e) {
+                alert("Error al llamar: " + e.message);
+            }
+        }
+
+        async function performAction(action) {
+            if (!currentTicket) return;
+            try {
+                await apiFetch('/api/tickets/action', {
+                    method: 'POST',
+                    body: JSON.stringify({ ticket_id: currentTicket.id, action: action })
+                });
+                update();
+            } catch (e) { }
+        }
+
+
+        async function fetchPatientInfo(dni) {
+            try {
+                const res = await apiFetch(`/api/patients/search/${dni}`);
+                const data = await res.json();
+
+                const box = document.getElementById('patientData');
+                if (data.found) {
+                    box.style.display = 'block';
+                    document.getElementById('patientName').innerText = data.patient.full_name;
+                    document.getElementById('patientDni').innerText = `DNI: ${data.patient.dni}`;
+
+                    // Check for today's appointment
+                    const apptRes = await apiFetch(`/api/appointments/today/${dni}`);
+                    const apptData = await apptRes.json();
+
+                    const apptInfo = document.getElementById('appointmentInfo');
+                    if (apptData.found) {
+                        apptInfo.style.display = 'block';
+                        document.getElementById('appointmentSpecialty').innerText = apptData.appointment.specialty || "Consulta";
+                    } else {
+                        apptInfo.style.display = 'none';
+                    }
+                } else {
+                    // Patient not registered yet but we have the DNI
+                    box.style.display = 'block';
+                    document.getElementById('patientName').innerText = "PACIENTE NO REGISTRADO";
+                    document.getElementById('patientDni').innerText = `DNI: ${dni}`;
+                    document.getElementById('appointmentInfo').style.display = 'none';
+                }
+            } catch (e) {
+                console.error("Error fetching patient info:", e);
+            }
+        }
+
+        async function openPatientRecord() {
+            const ticket = currentTicket;
+            if (!ticket || !ticket.meta || !ticket.meta.dni) {
+                alert('No hay datos de paciente disponibles para este turno.');
+                return;
+            }
+
+            const cleanDni = String(ticket.meta.dni).trim();
+
+            // PRIORIDAD 1: Intentar abrir el EXE de Gestión de Pacientes (Solo en Windows/PyWebView)
+            if (window.pywebview && window.pywebview.api && window.pywebview.api.open_patient_manager) {
+                try {
+                    console.log("Intentando abrir EXE de Gestión de Pacientes...");
+                    const success = await window.pywebview.api.open_patient_manager(cleanDni);
+
+                    if (success) {
+                        console.log("✓ EXE de Gestión de Pacientes abierto correctamente");
+                        return; // Salir si se abrió exitosamente
+                    } else {
+                        console.warn("⚠ EXE no encontrado, usando fallback HTML");
+                    }
+                } catch (e) {
+                    console.error("Error al intentar abrir EXE:", e);
+                }
+            }
+
+            // FALLBACK: Abrir HTML en navegador (Android o si no hay EXE)
+            let base = localStorage.getItem('sga_server_ip') || 'http://127.0.0.1:5000';
+
+            // Asegurarse de que el base tenga el protocolo http://
+            if (!base.startsWith('http')) {
+                base = 'http://' + base;
+            }
+
+            // Asegurarse de que NO termine en barra /
+            if (base.endsWith('/')) {
+                base = base.slice(0, -1);
+            }
+
+            const finalUrl = `${base}/gestion_pacientes.html?dni=${cleanDni}`;
+            console.log("Abriendo ficha en navegador:", finalUrl);
+            window.open(finalUrl, '_blank');
+        }
+
+        if (window.pywebview) {
+            init();
+        } else {
+            window.addEventListener('pywebviewready', init);
+            // Fallback para navegadores normales si en 1 seg no detecta pywebview
+            setTimeout(() => {
+                if (!window.pywebview || !window.pywebview.api) {
+                    init();
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test de Conexión - Turnero SGA</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 16px;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        .log {
+            background: #000;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .success {
+            color: #4CAF50;
+        }
+
+        .error {
+            color: #f44336;
+        }
+
+        .info {
+            color: #2196F3;
+        }
+
+        .warning {
+            color: #ff9800;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 Test de Conexión al Servidor</h1>
+
+    <div class="card">
+        <h3>Configuración</h3>
+        <label>IP del Servidor (sin http://)</label>
+        <input type="text" id="serverIp" placeholder="Ejemplo: 192.168.100.5:5001" value="192.168.100.5:5001">
+
+        <button onclick="testConnection()">🚀 Probar Conexión</button>
+        <button onclick="testAllEndpoints()">📡 Probar Todos los Endpoints</button>
+        <button onclick="clearLog()">🗑️ Limpiar Log</button>
+    </div>
+
+    <div class="card">
+        <h3>Registro de Pruebas</h3>
+        <div id="log" class="log"></div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type;
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        async function testConnection() {
+            const ip = document.getElementById('serverIp').value.trim();
+
+            if (!ip) {
+                log('❌ Por favor ingresa una IP', 'error');
+                return;
+            }
+
+            log('='.repeat(60), 'info');
+            log(`🔄 Iniciando prueba de conexión a: ${ip}`, 'info');
+            log('='.repeat(60), 'info');
+
+            // Guardar IP en localStorage
+            localStorage.setItem('sga_server_ip', ip);
+            log(`✓ IP guardada en localStorage: "${ip}"`, 'success');
+
+            // Verificar que getBaseUrl construye la URL correctamente
+            const baseUrl = getBaseUrl();
+            log(`✓ URL base construida: ${baseUrl}`, 'success');
+
+            // Test 1: Endpoint de servicios
+            try {
+                log('📡 Test 1: GET /api/services', 'info');
+                const res = await apiFetch('/api/services');
+                const data = await res.json();
+                log(`✓ Respuesta exitosa: ${data.length} servicios encontrados`, 'success');
+                if (data.length > 0) {
+                    log(`  - Primer servicio: ${data[0].name}`, 'info');
+                }
+            } catch (e) {
+                log(`✗ Error en /api/services: ${e.message}`, 'error');
+                return;
+            }
+
+            // Test 2: Endpoint de counters
+            try {
+                log('📡 Test 2: GET /api/counters', 'info');
+                const res = await apiFetch('/api/counters');
+                const data = await res.json();
+                log(`✓ Respuesta exitosa: ${data.length} puestos encontrados`, 'success');
+            } catch (e) {
+                log(`✗ Error en /api/counters: ${e.message}`, 'error');
+            }
+
+            // Test 3: Endpoint de configuración
+            try {
+                log('📡 Test 3: GET /api/config/full', 'info');
+                const res = await apiFetch('/api/config/full');
+                const data = await res.json();
+                log(`✓ Configuración obtenida correctamente`, 'success');
+                log(`  - Nombre del sistema: ${data.system_name || 'N/A'}`, 'info');
+            } catch (e) {
+                log(`✗ Error en /api/config/full: ${e.message}`, 'error');
+            }
+
+            log('='.repeat(60), 'info');
+            log('✅ PRUEBA COMPLETADA', 'success');
+            log('='.repeat(60), 'info');
+        }
+
+        async function testAllEndpoints() {
+            const endpoints = [
+                '/api/services',
+                '/api/counters',
+                '/api/units',
+                '/api/config/full',
+                '/api/tickets/waiting',
+                '/api/stats'
+            ];
+
+            log('='.repeat(60), 'info');
+            log('🔍 Probando todos los endpoints...', 'info');
+            log('='.repeat(60), 'info');
+
+            for (const endpoint of endpoints) {
+                try {
+                    log(`📡 Probando: ${endpoint}`, 'info');
+                    const res = await apiFetch(endpoint);
+                    const data = await res.json();
+                    log(`  ✓ OK (${res.status})`, 'success');
+                } catch (e) {
+                    log(`  ✗ FALLO: ${e.message}`, 'error');
+                }
+            }
+
+            log('='.repeat(60), 'info');
+            log('✅ PRUEBA DE ENDPOINTS COMPLETADA', 'success');
+            log('='.repeat(60), 'info');
+        }
+
+        // Auto-cargar IP guardada al iniciar
+        window.addEventListener('load', () => {
+            const savedIp = localStorage.getItem('sga_server_ip');
+            if (savedIp) {
+                document.getElementById('serverIp').value = savedIp;
+                log(`ℹ️ IP cargada desde localStorage: ${savedIp}`, 'info');
+            }
+        });
+    </script>
+</body>
+
+</html>

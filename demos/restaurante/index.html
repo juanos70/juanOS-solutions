@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Menú Interactivo | JUANOS Gourmet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff6b35;
+            --primary-dark: #e65a2b;
+            --bg: #0f0f0f;
+            --card: rgba(26, 26, 26, 0.9);
+            --text: #ffffff;
+            --muted: #a0a0a0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: 120px;
+        }
+
+        .hero-header {
+            padding: 40px 20px 20px;
+            text-align: center;
+            background: linear-gradient(0deg, var(--bg) 0%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        .hero-header h1 {
+            font-size: 2.22rem;
+            margin-bottom: 5px;
+        }
+
+        /* BUSCADOR */
+        .search-container {
+            padding: 0 20px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg);
+        }
+
+        .search-inner {
+            position: relative;
+        }
+
+        .search-inner input {
+            width: 100%;
+            background: #222;
+            border: 1px solid #333;
+            padding: 12px 15px 12px 40px;
+            border-radius: 12px;
+            color: white;
+            outline: none;
+        }
+
+        .search-inner::before {
+            content: '🔍';
+            position: absolute;
+            left: 12px;
+            top: 12px;
+            opacity: 0.5;
+        }
+
+        .container {
+            padding: 0 20px;
+        }
+
+        /* CATEGORÍAS ACORDEÓN */
+        .category-section {
+            margin-bottom: 10px;
+            background: #1a1a1a;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .category-header {
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .category-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .category-header .arrow {
+            transition: transform 0.3s;
+            opacity: 0.5;
+        }
+
+        .category-header.active .arrow {
+            transform: rotate(180deg);
+        }
+
+        .menu-grid {
+            padding: 15px;
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .menu-grid.active {
+            display: grid;
+        }
+
+        /* TARJETAS */
+        .menu-item-card {
+            background: #252525;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            background: #333;
+        }
+
+        .item-info {
+            padding: 10px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .item-price {
+            color: var(--primary);
+            font-weight: 700;
+            margin-top: auto;
+        }
+
+        .add-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* CARRITO FLOTANTE */
+        .cart-sticky {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        /* MODAL CARRITO */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 102%;
+            height: 102%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            z-index: 3000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 450px;
+            margin: 40px auto;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        /* BOTONES FLOTANTES (CHATS Y ACCIONES) */
+        .bottom-actions {
+            position: fixed;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 2000;
+        }
+
+        .fab {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-red {
+            background: #ff3b30;
+            color: white;
+        }
+
+        .btn-white {
+            background: white;
+            color: #111;
+        }
+
+        /* CHAT OVERLAY */
+        .chat-view {
+            position: fixed;
+            bottom: 85px;
+            right: 20px;
+            width: 320px;
+            height: 450px;
+            background: #1a1a1a;
+            border-radius: 20px;
+            display: none;
+            flex-direction: column;
+            border: 1px solid #333;
+            z-index: 2500;
+        }
+
+        /* Menú de Navegación Demos */
+        .demo-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: #1a1a1a;
+            border-bottom: 1px solid #333;
+            z-index: 9999;
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .demo-nav-title {
+            color: #ff6b35;
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-right: auto;
+        }
+
+        .demo-nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .demo-nav-links a {
+            color: #a0a0a0;
+            text-decoration: none;
+            font-size: 0.75rem;
+            padding: 5px 10px;
+            background: #252525;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .demo-nav-links a:hover {
+            background: #ff6b35;
+            color: white;
+        }
+
+        body {
+            padding-top: 70px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- MENÚ DE NAVEGACIÓN -->
+    <nav class="demo-nav">
+        <div class="demo-nav-title">JUANOS Gourmet PRO - Demos</div>
+        <div class="demo-nav-links">
+            <a href="index.html">📱 Menú Cliente</a>
+            <a href="admin.html">⚙️ Admin</a>
+            <a href="mozo_panel.html">🍽️ Mozo</a>
+            <a href="cocina_panel.html">👨‍🍳 Cocina</a>
+            <a href="chat_panel.html">💬 Chat</a>
+            <a href="dashboard.html">📊 Dashboard</a>
+            <a href="login.html">🔐 Login</a>
+            <a href="qr.html">⬛ QR</a>
+        </div>
+    </nav>
+
+    <header class="hero-header">
+        <h1 id="brand-name">JUANOS Gourmet</h1>
+    </header>
+
+    <div class="search-container">
+        <div class="search-inner">
+            <input type="text" id="search-input" placeholder="¿Qué tienes ganas de comer?" oninput="filterMenu()">
+        </div>
+    </div>
+
+    <div class="container" id="menu-container">
+        <!-- Render dinámico -->
+    </div>
+
+    <!-- NOTIFICACIÓN DE CARRITO -->
+    <div class="cart-sticky" id="cart-summary" onclick="toggleCartModal()">
+        <span>🛒 <span id="cart-count">0</span> productos</span>
+        <span>•</span>
+        <span id="cart-total">$0</span>
+    </div>
+
+    <!-- ACCIONES INFERIORES -->
+    <div class="bottom-actions">
+        <button class="fab btn-red" onclick="toggleActionMenu()">🔔</button>
+        <button class="fab btn-white" onclick="toggleChat()">💬</button>
+    </div>
+
+    <!-- MODAL DE CARRITO -->
+    <div class="modal" id="cart-modal">
+        <div class="modal-content">
+            <h2 style="margin-bottom:20px;">Tu Pedido</h2>
+            <div id="cart-items-list"></div>
+            <div
+                style="display:flex; justify-content:space-between; margin-top:20px; font-weight:bold; font-size:1.2rem;">
+                <span>Total:</span>
+                <span id="modal-total">$0</span>
+            </div>
+            <div style="margin-top:25px; display:flex; gap:10px;">
+                <button class="add-btn" style="flex:1; background:#444;" onclick="toggleCartModal()">Cerrar</button>
+                <button class="add-btn" style="flex:1;" onclick="sendOrder()">Confirmar Pedido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTÓN DE CHAT (VENTANA) -->
+    <div class="chat-view" id="chat-win">
+        <div
+            style="padding:15px; border-bottom:1px solid #333; display:flex; justify-content:space-between; background:#222;">
+            <strong>💬 Atención al Cliente</strong>
+            <span onclick="toggleChat()" style="cursor:pointer; font-size:1.5rem;">✕</span>
+        </div>
+        <div id="chat-msgs"
+            style="flex:1; overflow-y:auto; padding:15px; display:flex; flex-direction:column; gap:10px;"></div>
+        <div style="padding:15px; border-top:1px solid #333; display:flex; gap:10px;">
+            <input type="text" id="chat-in" placeholder="Escribe tu mensaje..."
+                style="flex:1; background:#222; border:none; padding:12px; border-radius:15px; color:white;">
+            <button onclick="sendChatMessage()"
+                style="border:none; background:none; font-size:20px; color:var(--primary);">➤</button>
+        </div>
+    </div>
+
+    <!-- MENÚ EMERGENTE (Campana) -->
+    <div id="action-popup"
+        style="position:fixed; bottom:85px; left:20px; background:#fff; border-radius:20px; display:none; flex-direction:column; gap:10px; padding:15px; box-shadow:0 10px 30px rgba(0,0,0,0.5); z-index:3000; min-width:200px;">
+        <button onclick="sendAction('call_waiter')"
+            style="background:none; border:none; padding:15px; text-align:left; font-weight:700; border-bottom:1px solid #eee; cursor:pointer;">🔔
+            Llamar al Mozo</button>
+        <button onclick="sendAction('request_bill')"
+            style="background:none; border:none; padding:15px; text-align:left; font-weight:700; cursor:pointer;">🧾
+            Pedir la Cuenta</button>
+    </div>
+
+    <script src="/static/js/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        const table = new URLSearchParams(window.location.search).get('table') || 'Mesa S/N';
+        let chatId = localStorage.getItem('chatId') || ('c_' + Math.random().toString(36).substr(2, 9));
+        localStorage.setItem('chatId', chatId);
+
+        let fullMenu = [];
+        let cart = [];
+
+        // --- INTERFAZ ---
+        function toggleActionMenu() {
+            const p = document.getElementById('action-popup');
+            p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function sendAction(type) {
+            const msg = type === 'call_waiter' ? '🔔 Estoy llamando al mozo...' : '🧾 He pedido la cuenta.';
+            socket.emit('client_action', { table, action: type, message: msg });
+            appendChat(msg, 'mine');
+            toggleActionMenu();
+            alert("Solicitud enviada al staff ✅");
+        }
+
+        async function init() {
+            const [mR, sR] = await Promise.all([fetch('/api/menu'), fetch('/api/settings')]);
+            fullMenu = await mR.json();
+            const settings = await sR.json();
+            if (settings.venue_name) document.getElementById('brand-name').innerText = settings.venue_name;
+            renderMenu(fullMenu);
+        }
+
+        function renderMenu(data) {
+            const cont = document.getElementById('menu-container');
+            cont.innerHTML = data.map(cat => `
+                <div class="category-section">
+                    <div class="category-header" onclick="this.classList.toggle('active'); this.nextElementSibling.classList.toggle('active')">
+                        <h2>${cat.name}</h2>
+                        <span class="arrow">▼</span>
+                    </div>
+                    <div class="menu-grid">
+                        ${cat.items.map(i => `
+                            <div class="menu-item-card">
+                                <img src="${i.image || 'https://via.placeholder.com/150'}" class="item-img">
+                                <div class="item-info">
+                                    <span class="item-title">${i.title}</span>
+                                    <span class="item-price">$${i.price}</span>
+                                    <button class="add-btn" onclick="addToCart(${i.id}, '${i.title}', ${i.price})">Añadir</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterMenu() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = fullMenu.map(cat => ({
+                ...cat,
+                items: cat.items.filter(i => i.title.toLowerCase().includes(query))
+            })).filter(cat => cat.items.length > 0);
+            renderMenu(filtered);
+            // Abrir todas las categorías si hay búsqueda
+            if (query) document.querySelectorAll('.menu-grid').forEach(g => {
+                g.classList.add('active');
+                g.previousElementSibling.classList.add('active');
+            });
+        }
+
+        // --- LÓGICA CARRITO ---
+        function addToCart(id, title, price) {
+            cart.push({ id, title, price });
+            updateCartUI();
+
+            // Animación feedback
+            const btn = event.target;
+            const oldText = btn.innerText;
+            btn.innerText = '✅ ¡Agregado!';
+            btn.style.background = '#00d084';
+            setTimeout(() => { btn.innerText = oldText; btn.style.background = 'var(--primary)'; }, 1000);
+        }
+
+        function updateCartUI() {
+            const summary = document.getElementById('cart-summary');
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('cart-count').innerText = cart.length;
+            document.getElementById('cart-total').innerText = '$' + total;
+            summary.style.display = cart.length > 0 ? 'flex' : 'none';
+        }
+
+        function toggleCartModal() {
+            const m = document.getElementById('cart-modal');
+            m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+            if (m.style.display === 'block') {
+                const list = document.getElementById('cart-items-list');
+                list.innerHTML = cart.map((item, idx) => `
+                    <div class="cart-item">
+                        <span>${item.title}</span>
+                        <span>$${item.price} <button onclick="removeFromCart(${idx})" style="border:none; background:none; color:red; margin-left:10px;">✕</button></span>
+                    </div>
+                `).join('');
+                document.getElementById('modal-total').innerText = '$' + cart.reduce((s, i) => s + i.price, 0);
+            }
+        }
+
+        function removeFromCart(idx) {
+            cart.splice(idx, 1);
+            updateCartUI();
+            toggleCartModal(); toggleCartModal(); // Refresh modal
+        }
+
+        async function sendOrder() {
+            if (cart.length === 0) return;
+            const total = cart.reduce((s, i) => s + i.price, 0);
+            const resp = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    table_number: table,
+                    total: total,
+                    items_json: JSON.stringify(cart)
+                })
+            });
+            if (resp.ok) {
+                alert('¡Pedido Enviado! 🚀 Recibirás tu café pronto.');
+                cart = [];
+                updateCartUI();
+                toggleCartModal();
+                socket.emit('message', { msg: `🚀 Acabo de realizar un pedido de $${total}`, room: chatId, sender: 'client', table });
+            }
+        }
+
+        // --- CHAT ---
+        function toggleChat() {
+            const w = document.getElementById('chat-win');
+            w.style.display = w.style.display === 'flex' ? 'none' : 'flex';
+        }
+        function sendChatMessage() {
+            const i = document.getElementById('chat-in');
+            const msg = i.value.trim();
+            if (!msg) return;
+            socket.emit('message', { msg, room: chatId, sender: 'client', table });
+            appendChat(msg, 'mine');
+            i.value = '';
+        }
+        function appendChat(msg, type) {
+            const b = document.getElementById('chat-msgs');
+            const d = document.createElement('div');
+            d.className = `msg ${type}`;
+            d.style = `max-width:85%; padding:10px; border-radius:15px; margin-bottom:8px; align-self: ${type === 'mine' ? 'flex-end' : 'flex-start'}; background: ${type === 'mine' ? 'var(--primary)' : '#333'}; color:white;`;
+            d.innerText = msg;
+            b.appendChild(d);
+            b.scrollTop = b.scrollHeight;
+        }
+
+        socket.on('connect', () => {
+            socket.emit('join', { room: chatId });
+            socket.emit('client_presence', { table, room: chatId });
+        });
+        socket.on('message', (d) => { if (d.sender !== 'client') appendChat(d.msg, 'staff'); });
+
+        init();
+    </script>
+</body>
+
+</html>

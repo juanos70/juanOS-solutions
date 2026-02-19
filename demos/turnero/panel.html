@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Monitor - Centro de ojos SPINA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <style>
+        :root {
+            --tesla-blue: #303387;
+            --tesla-light-blue: #4f46e5;
+            --tesla-bg: #f8fafc;
+            --tesla-text: #0f172a;
+            --tesla-accent: #10b981;
+            --glass-white: rgba(255, 255, 255, 0.95);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f1f5f9;
+            overflow: hidden !important;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            color: var(--tesla-text);
+        }
+
+        .monitor-header {
+            height: 9vh;
+            background: white;
+            padding: 0 2vw;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 3.5vh;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 2vw;
+            color: var(--tesla-blue);
+        }
+
+        .monitor-body {
+            flex: 1;
+            display: flex;
+            flex-direction: row !important;
+            padding: 1vh;
+            gap: 1vh;
+            overflow: hidden;
+        }
+
+        .video-section {
+            flex: 2;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 4px solid white;
+            display: flex;
+            /* Añadido */
+        }
+
+        #playerContainer {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .queue-section {
+            flex: 1.1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5vh;
+            min-width: 0;
+        }
+
+        /* MONITOR TV - LAYOUT */
+        .current-call {
+            background: linear-gradient(135deg, var(--tesla-blue) 0%, #1e215a 100%);
+            color: white;
+            text-align: center;
+            padding: 2vh;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 42vh;
+            flex-shrink: 0;
+            box-shadow: 0 15px 35px rgba(48, 51, 135, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .call-label {
+            font-size: 2.5vh;
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            opacity: 0.9;
+            font-weight: 700;
+        }
+
+        .current-number {
+            font-size: 14vh;
+            font-weight: 950;
+            line-height: 1;
+            margin: 1.5vh 0;
+            text-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .current-counter {
+            font-size: 4.5vh;
+            background: white;
+            color: var(--tesla-blue);
+            padding: 0.8vh 4vw;
+            border-radius: 50px;
+            display: inline-block;
+            align-self: center;
+            font-weight: 800;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .queue-card {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: #f8fafc;
+            padding: 1.5vh;
+            font-weight: 800;
+            font-size: 2.2vh;
+            color: #64748b;
+            text-align: center;
+            border-bottom: 2px solid #f1f5f9;
+            text-transform: uppercase;
+        }
+
+        .table-body {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .queue-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 1.2vh;
+            font-size: 4.8vh;
+            font-weight: 900;
+            color: var(--tesla-blue);
+            text-align: center;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .queue-row div:last-child {
+            color: var(--tesla-light-blue);
+        }
+
+        .marquee-container {
+            height: 6vh;
+            background: var(--tesla-blue);
+            color: white;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .marquee-badge {
+            height: 100%;
+            background: var(--tesla-accent);
+            display: flex;
+            align-items: center;
+            padding: 0 2vw;
+            font-weight: 900;
+            font-size: 2.2vh;
+            z-index: 5;
+            box-shadow: 5px 0 15px rgba(0, 0, 0, 0.2);
+            color: white;
+            white-space: nowrap;
+        }
+
+        .marquee-text {
+            display: inline-block;
+            animation: scroll 60s linear infinite;
+            font-size: 3.2vh;
+            font-weight: 700;
+            padding-left: 100%;
+        }
+
+        @keyframes scroll {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-100%);
+            }
+        }
+
+        .config-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            backdrop-filter: blur(10px);
+        }
+
+        .config-panel {
+            background: white;
+            padding: 4rem;
+            border-radius: 30px;
+            width: 100%;
+            max-width: 550px;
+            text-align: center;
+        }
+
+        .config-panel h2 {
+            color: var(--tesla-blue);
+            margin-bottom: 2rem;
+        }
+
+        .config-panel input {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+
+        .config-panel button {
+            width: 100%;
+            padding: 1rem;
+            background: var(--tesla-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body onclick="checkSecretClick()">
+
+    <!-- HEADER -->
+    <div class="monitor-header">
+        <div class="header-title">
+            <div
+                style="background: white; padding: 15px; border-radius: 20px; display: flex; align-items: center; justify-content: center; border: 1px solid #eee; margin-right: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                <img src="logo_spina.png" alt="Logo Spina" style="height:clamp(80px, 12vh, 150px);">
+            </div>
+            Centro de ojos SPINA
+        </div>
+        <div class="header-info">
+            <div class="current-time" id="realTimeClock">00:00:00</div>
+        </div>
+    </div>
+
+    <!-- MAIN BODY -->
+    <div class="monitor-body">
+        <!-- LEFT: CONTENT SECTION (Slideshow + Videos) -->
+        <div class="video-section">
+            <div id="playerContainer" style="width:100%; height:100%; position:relative;">
+                <!-- Slideshow Container -->
+                <div id="slideshowContainer" style="width:100%; height:100%; display:block;"></div>
+                <!-- YouTube Player -->
+                <div id="youtubeContainer" style="width:100%; height:100%; display:none;">
+                    <div id="youtubePlayer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: CALLS SECTION -->
+        <div class="queue-section">
+            <!-- CURRENT CALL PROMINENT -->
+            <div class="current-call">
+                <div class="call-label">Llamado Actual</div>
+                <div class="current-number" id="currentTicket">-</div>
+                <div class="current-counter" id="currentCounter">-</div>
+            </div>
+
+            <!-- HISTORY TABLE -->
+            <div class="queue-card">
+                <div class="table-header">
+                    <div>TURNO</div>
+                    <div>PUESTO</div>
+                </div>
+                <div class="table-body" id="queueList">
+                    <!-- Auto-populated -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="marquee-container">
+        <div class="marquee-badge" id="marqueeBadge">INFO</div>
+        <div class="marquee-text" id="marqueeText">Cargando información...</div>
+    </div>
+
+    <!-- CONFIG OVERLAY -->
+    <div class="config-overlay" id="configOverlay">
+        <div class="config-panel">
+            <h2>Configuración de Monitor</h2>
+            <input type="text" id="cfgServerIp" placeholder="IP del Servidor (Ej: 192.168.1.50)">
+            <label style="display:block; margin:1rem 0; text-align:left;">
+                <input type="checkbox" id="cfgAudioMode"> Activar Sonido de Notificación
+            </label>
+            <div style="display:flex; gap:10px; margin-bottom:1rem;">
+                <button onclick="testSound()" style="background:#64748b; flex:1;">Probar Sonido</button>
+                <button onclick="saveConfig()" style="flex:2;">Guardar y Conectar</button>
+            </div>
+            <p style="margin-top:1.5rem; font-size:0.75rem; opacity:0.4; color: #FFFFFF;">Puerto predeterminado: 5000
+            </p>
+            <audio id="notificationSound" src="ding_dong.wav" preload="auto"></audio>
+        </div>
+    </div>
+
+    <img src="logo_spina.png"
+        style="position:fixed; bottom:25px; right:25px; height:60px; opacity:0.25; pointer-events:none; z-index:9999;"
+        alt="Logo Corner">
+    <script src="shared.js"></script>
+    <script>
+        // ==========================================
+        // VARIABLES GLOBALES (CRÍTICO: AL INICIO)
+        // ==========================================
+        let playlist = [];
+        let pIndex = 0;
+        let notifiedKeys = new Set();
+
+        // Variables para Slideshow / Videos
+        let slideIndex = 0;
+        let slideInterval = null;
+        let shuffledSlides = [];
+        let currentVideoIndex = 0;
+        let slidesBeforeVideo = 3; // 3 carteles por video
+        let slideCount = 0;
+        let ytPlayer = null;
+        let ytReady = false;
+        let videoWatchdogInterval = null;
+
+        // Watchdog Anti-Congelamiento
+        let lastActivityTime = Date.now();
+        function updateWatchdog() { lastActivityTime = Date.now(); }
+
+        // Chequeo de seguridad cada 5 segundos
+        setInterval(() => {
+            const timeSinceLastActivity = Date.now() - lastActivityTime;
+            if (timeSinceLastActivity > 30000) { // 30 segundos sin acción
+                console.warn("⚠️ MONITOR CONGELADO - REINICIANDO SECUENCIA...");
+                // Intentar detener video si existe
+                if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
+                    try { ytPlayer.stopVideo(); } catch (e) { }
+                }
+                // Saltar al siguiente video por si este estaba roto
+                currentVideoIndex++;
+                // Reiniciar todo
+                if (typeof startSlideshow === 'function') startSlideshow();
+                updateWatchdog();
+            }
+        }, 5000);
+
+        function updateClock() {
+            const clock = document.getElementById('realTimeClock');
+            if (clock) {
+                const now = new Date();
+                clock.innerText = now.toLocaleTimeString('es-AR', { hour12: false });
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        let weatherInfo = "";
+        let newsInfo = "";
+        let baseMarquee = "Bienvenidos a Centro de ojos SPINA";
+
+        async function fetchWeather() {
+            try {
+                const res = await apiFetch('/api/proxy/weather');
+                const text = await res.text();
+                if (text && text.length < 100) {
+                    weatherInfo = text.trim();
+                }
+            } catch (e) {
+                console.warn("Weather proxy failed", e);
+                weatherInfo = "";
+            }
+        }
+
+        async function fetchNews() {
+            try {
+                const res = await apiFetch('/api/proxy/news');
+                const data = await res.json();
+                if (data.status === 'ok' && data.items) {
+                    newsInfo = data.items.slice(0, 5).map(i => i.title.toUpperCase()).join(" • ");
+                }
+            } catch (e) {
+                console.warn("News proxy failed", e);
+                newsInfo = "";
+            }
+        }
+
+        async function refreshMarquee() {
+            const el = document.getElementById('marqueeText');
+            const badge = document.getElementById('marqueeBadge');
+
+            if (newsInfo) {
+                badge.innerText = "NOTICIAS";
+                badge.style.background = "#ef4444";
+            } else if (weatherInfo) {
+                badge.innerText = "CLIMA";
+                badge.style.background = "#3b82f6";
+            } else {
+                badge.innerText = "INFO";
+                badge.style.background = "#10b981";
+            }
+
+            let fullText = "";
+            // Clima siempre al principio si existe
+            if (weatherInfo) {
+                fullText += `🌡️ ${weatherInfo} • `;
+            }
+
+            fullText += baseMarquee;
+
+            // Noticias al final
+            if (newsInfo) {
+                fullText += ` • 📰 ACTUALIDAD: ${newsInfo}`;
+            }
+
+            el.innerText = fullText;
+            console.log("Marquesina actualizada con:", fullText);
+        }
+
+        async function updateExternalUpdates() {
+            console.log("Iniciando actualización de clima y noticias...");
+
+            // Ejecutamos en paralelo pero capturamos errores individuales para que no frenen el flujo
+            await Promise.all([
+                fetchWeather().catch(e => console.warn("Error clima:", e)),
+                fetchNews().catch(e => console.warn("Error noticias:", e))
+            ]);
+
+            refreshMarquee();
+        }
+
+        async function saveConfig() {
+            const ip = document.getElementById('cfgServerIp').value.trim();
+            localStorage.setItem('sga_server_ip', ip);
+
+            const audio = document.getElementById('cfgAudioMode').checked;
+            localStorage.setItem('sga_audio_mode', audio ? 'speech' : 'none');
+
+            if (window.pywebview && window.pywebview.api) {
+                await window.pywebview.api.save_ip(ip);
+            }
+            location.reload();
+        }
+
+        async function init() {
+            const savedIp = await syncServerIp();
+
+            const savedAudio = localStorage.getItem('sga_audio_mode');
+            if (savedAudio === 'speech') {
+                document.getElementById('cfgAudioMode').checked = true;
+            }
+
+            if (savedIp) {
+                document.getElementById('cfgServerIp').value = savedIp;
+            }
+
+            if (!savedIp || savedIp === "undefined" || savedIp === "null" || savedIp.trim() === "") {
+                document.getElementById('configOverlay').style.display = 'flex';
+                return;
+            }
+
+            try {
+                // Prioridad 1: Clima y Noticias
+                updateExternalUpdates();
+                setInterval(updateExternalUpdates, 600000); // Cada 10 min
+
+                await applyBranding();
+                await loadPlaylist();
+                loadYouTubeAPI(); // Cargar API de YouTube
+
+                await update();
+                setInterval(update, 3000);
+
+                // Iniciar slideshow después de cargar todo
+                setTimeout(startSlideshow, 2000);
+            } catch (e) {
+                console.warn("Fallo de conexión en monitor, solicitando IP.", e);
+                document.getElementById('configOverlay').style.display = 'flex';
+            }
+        }
+
+        if (window.pywebview) {
+            init();
+        } else {
+            window.addEventListener('pywebviewready', init);
+            setTimeout(() => { if (!window.pywebview) init(); }, 1000);
+        }
+
+        // ==========================================
+        // YOUTUBE API & PLAYER LOGIC
+        // ==========================================
+        function loadYouTubeAPI() {
+            if (document.querySelector('script[src*="youtube.com/iframe_api"]')) return;
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            const firstScriptTag = document.getElementsByTagName('script')[0];
+            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        }
+
+        window.onYouTubeIframeAPIReady = function () {
+            console.log("✓ YouTube API Ready");
+            ytReady = true;
+            initYouTubePlayer();
+        };
+
+        function initYouTubePlayer() {
+            ytPlayer = new YT.Player('youtubePlayer', {
+                height: '100%',
+                width: '100%',
+                playerVars: {
+                    autoplay: 1,
+                    controls: 0,
+                    modestbranding: 1,
+                    rel: 0,
+                    showinfo: 0
+                },
+                events: {
+                    'onStateChange': onPlayerStateChange,
+                    'onError': onPlayerError
+                }
+            });
+        }
+
+        function onPlayerError(event) {
+            console.warn("YouTube Error (" + event.data + "). Saltando.");
+            currentVideoIndex++;
+            showSlideshow();
+        }
+
+        function onPlayerStateChange(event) {
+            updateWatchdog(); // Reset watchdog on any change
+
+            if (event.data === YT.PlayerState.PLAYING) {
+                // Keep watchdog alive during playback
+                if (videoWatchdogInterval) clearInterval(videoWatchdogInterval);
+                videoWatchdogInterval = setInterval(updateWatchdog, 2000);
+            } else {
+                if (videoWatchdogInterval) clearInterval(videoWatchdogInterval);
+            }
+
+            if (event.data === YT.PlayerState.ENDED) {
+                console.log("Video fin -> Volviendo a carteles");
+                currentVideoIndex++;
+                showSlideshow();
+            }
+        }
+
+        // ==========================================
+        // CONFIG & PLAYLIST
+        // ==========================================
+        async function loadPlaylist() {
+            try {
+                const res = await apiFetch('/api/config/videos');
+                const videos = await res.json();
+                if (videos && videos.length > 0) {
+                    playlist = videos;
+                    console.log(`✓ Playlist: ${playlist.length} videos`);
+                } else {
+                    playlist = [];
+                }
+            } catch (e) {
+                console.error("Error playlist:", e);
+                playlist = [];
+            }
+        }
+
+        // ==========================================
+        // SLIDESHOW LOGIC
+        // ==========================================
+        function showSlide(index) {
+            updateWatchdog();
+            const container = document.getElementById('slideshowContainer');
+            if (container && shuffledSlides.length > 0) {
+                if (index >= shuffledSlides.length) index = 0;
+                container.innerHTML = shuffledSlides[index];
+            }
+        }
+
+        function showSlideshow() {
+            // UI Switch
+            const ytC = document.getElementById('youtubeContainer');
+            const slC = document.getElementById('slideshowContainer');
+            if (ytC) ytC.style.display = 'none';
+            if (slC) slC.style.display = 'block';
+
+            // Clean intervals
+            if (slideInterval) clearInterval(slideInterval);
+            if (videoWatchdogInterval) clearInterval(videoWatchdogInterval);
+
+            // Init slides if needed
+            if (shuffledSlides.length === 0) {
+                shuffledSlides = getSlides();
+            }
+
+            slideIndex = 0;
+            slideCount = 0;
+
+            showSlide(0);
+
+            // Start rotation
+            slideInterval = setInterval(() => {
+                slideIndex = (slideIndex + 1) % shuffledSlides.length;
+                slideCount++;
+                showSlide(slideIndex);
+
+                // Check for video trigger
+                if (playlist.length > 0 && slideCount >= slidesBeforeVideo) {
+                    clearInterval(slideInterval);
+                    playYouTubeVideo();
+                }
+            }, 8000); // 8 seconds per slide
+        }
+
+        function playYouTubeVideo() {
+            if (!ytReady || !ytPlayer || playlist.length === 0) {
+                // Si no hay YouTube o no hay videos, continuar con slides
+                showSlideshow();
+                return;
+            }
+
+            const videoUrl = playlist[currentVideoIndex % playlist.length];
+            const videoId = extractYouTubeID(videoUrl);
+
+            if (!videoId) {
+                console.error("ID de video inválido:", videoUrl);
+                currentVideoIndex++;
+                showSlideshow();
+                return;
+            }
+
+            console.log(`▶ Reproduciendo video ${currentVideoIndex + 1}/${playlist.length}`);
+
+            // Mostrar YouTube, ocultar slides
+            document.getElementById('slideshowContainer').style.display = 'none';
+            document.getElementById('youtubeContainer').style.display = 'block';
+
+            ytPlayer.loadVideoById(videoId);
+        }
+
+        function extractYouTubeID(url) {
+            const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[7].length === 11) ? match[7] : null;
+        }
+
+        function startSlideshow() {
+            showSlideshow();
+        }
+
+
+
+        function getSlides() {
+            const allSlides = [
+                // INSTITUCIONALES (8 slides - removidos horarios y emergencias)
+                createSlide('Centro de ojos SPINA', 'Atención Oftalmológica Profesional', '#303387', '#4f46e5', '6rem'),
+                createSlide('Bienvenidos', 'Gracias por confiar en nosotros', '#1a1c4d', '#303387', '5rem'),
+                createSlide('Nuestros Servicios', '✓ Consultas Oftalmológicas<br>✓ Exámenes de la Vista<br>✓ Tratamientos Especializados<br>✓ Cirugías Oftalmológicas', '#4f46e5', '#6b7fd7', '3.5rem'),
+                createSlide('Tecnología de Punta', 'Equipamiento de última generación para diagnósticos precisos', '#303387', '#5b21b6', '4rem'),
+                createSlide('Profesionales Capacitados', 'Médicos oftalmólogos con años de experiencia', '#1e3a8a', '#3b82f6', '4rem'),
+                createSlide('Atención Personalizada', 'Cada paciente es único y especial para nosotros', '#4f46e5', '#8b5cf6', '4rem'),
+                createSlide('Consultas Programadas', 'Reserve su turno con anticipación para evitar esperas', '#303387', '#6366f1', '3.8rem'),
+                createSlide('Seguimiento Continuo', 'Acompañamos tu salud visual a largo plazo', '#4f46e5', '#6b7fd7', '4rem'),
+
+                // TRIVIAS Y DATOS CURIOSOS (65 slides - 25 originales + 40 nuevas)
+                createTrivia('¿Sabías que...?', 'Los ojos humanos pueden distinguir aproximadamente 10 millones de colores diferentes', '💡'),
+                createTrivia('Dato Curioso', 'Parpadeamos aproximadamente 15-20 veces por minuto, ¡eso es más de 10,000 veces al día!', '👁️'),
+                createTrivia('¿Sabías que...?', 'Los ojos comienzan a desarrollarse solo 2 semanas después de la concepción', '🔬'),
+                createTrivia('Increíble pero Cierto', 'Tus ojos pueden procesar 36,000 bits de información cada hora', '🧠'),
+                createTrivia('Dato Interesante', 'El ojo humano puede detectar una vela encendida a 2 kilómetros de distancia en la oscuridad', '🕯️'),
+                createTrivia('¿Sabías que...?', 'Las córneas son el único tejido del cuerpo que no tiene vasos sanguíneos', '❤️'),
+                createTrivia('Curiosidad Visual', 'Los bebés no producen lágrimas hasta las 4-13 semanas de edad', '👶'),
+                createTrivia('Dato Fascinante', 'El iris tiene aproximadamente 256 características únicas (la huella digital solo tiene 40)', '🔐'),
+                createTrivia('¿Sabías que...?', 'Los ojos se curan muy rápido: un rasguño en la córnea puede sanar en 48 horas', '⚡'),
+                createTrivia('Increíble', 'Tus ojos permanecen del mismo tamaño desde el nacimiento, pero tu nariz y orejas nunca dejan de crecer', '📏'),
+                createTrivia('Dato Curioso', 'Los ojos azules son en realidad incoloros: el color azul es causado por la dispersión de la luz', '🔵'),
+                createTrivia('¿Sabías que...?', 'Los músculos que controlan tus ojos son los más activos del cuerpo humano', '💪'),
+                createTrivia('Fascinante', 'Si el ojo humano fuera una cámara digital, tendría 576 megapíxeles', '📷'),
+                createTrivia('Dato Interesante', 'Los ojos pueden adaptarse a la oscuridad en aproximadamente 30 minutos', '🌙'),
+                createTrivia('¿Sabías que...?', 'El 80% de lo que aprendemos proviene de lo que vemos', '📚'),
+                createTrivia('Curiosidad', 'Los ojos de los tiburones son similares a los humanos en muchos aspectos', '🦈'),
+                createTrivia('Increíble pero Cierto', 'Cada ojo contiene aproximadamente 107 millones de células sensibles a la luz', '🔆'),
+                createTrivia('Dato Fascinante', 'Los ojos pueden moverse hasta 50 veces por segundo durante la lectura', '📖'),
+                createTrivia('¿Sabías que...?', 'La retina percibe el mundo al revés, el cerebro lo invierte', '🔄'),
+                createTrivia('Curiosidad Visual', 'Los ojos usan el 65% de la capacidad del cerebro', '🧩'),
+                createTrivia('Dato Interesante', 'Las pestañas tienen un ciclo de vida de aproximadamente 5 meses', '⏰'),
+                createTrivia('¿Sabías que...?', 'Los ojos pueden ver alrededor de 500 tonos de gris', '⚫'),
+                createTrivia('Increíble', 'El ojo humano puede funcionar al 100% en cualquier momento sin descanso', '⚙️'),
+                createTrivia('Dato Curioso', 'Los ojos son el segundo órgano más complejo después del cerebro', '🏆'),
+                createTrivia('Fascinante', 'Cada ojo tiene un punto ciego del tamaño de una moneda', '🎯'),
+                // NUEVAS TRIVIAS (40 adicionales)
+                createTrivia('¿Sabías que...?', 'Los recién nacidos ven todo en blanco y negro durante las primeras semanas', '👁️'),
+                createTrivia('Dato Sorprendente', 'Tus ojos parpadean automáticamente 5 veces por segundo cuando lees', '📱'),
+                createTrivia('Increíble', 'La pupila puede cambiar de tamaño hasta un 45% según la luz', '🌟'),
+                createTrivia('Curiosidad', 'Los ojos envían información al cerebro a 270 km/h', '⚡'),
+                createTrivia('¿Sabías que...?', 'Solo 1 de cada 12 hombres y 1 de cada 200 mujeres son daltónicos', '🎨'),
+                createTrivia('Dato Fascinante', 'Tus ojos pueden distinguir entre 2.3 y 7.5 millones de colores', '🌈'),
+                createTrivia('Increíble pero Cierto', 'El ojo humano pesa aproximadamente 28 gramos', '⚖️'),
+                createTrivia('¿Sabías que...?', 'Las lágrimas tienen 3 capas: aceite, agua y mucosa', '💧'),
+                createTrivia('Dato Curioso', 'Los ojos están compuestos por más de 2 millones de partes funcionales', '🔧'),
+                createTrivia('Fascinante', 'Puedes ver estrellas que están a millones de años luz de distancia', '⭐'),
+                createTrivia('¿Sabías que...?', 'El cristalino del ojo es más rápido que cualquier cámara', '📸'),
+                createTrivia('Increíble', 'Los ojos pueden detectar movimiento en menos de 0.05 segundos', '🏃'),
+                createTrivia('Dato Interesante', 'La visión periférica abarca casi 180 grados', '👀'),
+                createTrivia('¿Sabías que...?', 'Los ojos consumen el 25% del oxígeno que respiramos', '🫁'),
+                createTrivia('Curiosidad', 'El color de ojos más raro del mundo es el verde', '💚'),
+                createTrivia('Dato Fascinante', 'Tus ojos pueden enfocar en 50 cosas diferentes por segundo', '🎯'),
+                createTrivia('Increíble pero Cierto', 'La córnea es el único tejido que puede trasplantarse sin rechazo', '🏥'),
+                createTrivia('¿Sabías que...?', 'Los ojos pueden ver luz ultravioleta después de una cirugía de cataratas', '🔬'),
+                createTrivia('Dato Sorprendente', 'El ojo humano puede percibir profundidad hasta 20 metros', '📐'),
+                createTrivia('Fascinante', 'Los astronautas pueden ver destellos de luz con los ojos cerrados en el espacio', '🚀'),
+                createTrivia('¿Sabías que...?', 'El 90% de la información que procesa el cerebro es visual', '🧠'),
+                createTrivia('Increíble', 'Tus ojos pueden rastrear objetos moviéndose a 900 km/h', '✈️'),
+                createTrivia('Dato Curioso', 'El ojo humano puede ver la luz de una galaxia a 2.5 millones de años luz', '🌌'),
+                createTrivia('¿Sabías que...?', 'Los ojos de los búhos no pueden moverse en sus cuencas', '🦉'),
+                createTrivia('Fascinante', 'El color marrón es el color de ojos más común en el mundo', '🟤'),
+                createTrivia('Dato Interesante', 'Los ojos pueden distinguir entre 10 millones de tonos diferentes', '🎨'),
+                createTrivia('¿Sabías que...?', 'La retina contiene más de 120 millones de bastones para visión nocturna', '🌃'),
+                createTrivia('Increíble pero Cierto', 'Tus ojos pueden adaptarse para ver bajo el agua', '🏊'),
+                createTrivia('Curiosidad', 'El ojo humano puede detectar un solo fotón de luz', '💡'),
+                createTrivia('Dato Fascinante', 'Los ojos pueden procesar imágenes en solo 13 milisegundos', '⏱️'),
+                createTrivia('¿Sabías que...?', 'El músculo ciliar del ojo se contrae más de 100,000 veces al día', '💪'),
+                createTrivia('Increíble', 'Los ojos pueden ver objetos tan pequeños como 0.1 milímetros', '🔍'),
+                createTrivia('Dato Sorprendente', 'La visión en 3D se desarrolla completamente a los 4 meses de edad', '👶'),
+                createTrivia('Fascinante', 'Los ojos pueden distinguir entre 1 millón de tonos de luz', '🌟'),
+                createTrivia('¿Sabías que...?', 'El ojo humano puede ver objetos a 5 km de distancia en condiciones ideales', '🏔️'),
+                createTrivia('Increíble pero Cierto', 'Tus ojos pueden detectar la diferencia entre 2 tonos de color en 1 nanosegundo', '⚡'),
+                createTrivia('Dato Curioso', 'Los ojos pueden adaptarse de la luz brillante a la oscuridad en 30 minutos', '🌓'),
+                createTrivia('¿Sabías que...?', 'El ojo humano puede ver la llama de una vela a 48 kilómetros en la oscuridad total', '🕯️'),
+                createTrivia('Fascinante', 'Los ojos pueden procesar 10 imágenes por segundo de forma consciente', '🎬'),
+                createTrivia('Increíble', 'El ojo humano puede detectar movimiento en el campo visual periférico antes que en el central', '👁️'),
+
+                // CONSEJOS DE SALUD VISUAL (65 slides - 25 originales + 40 nuevos)
+                createTip('Consejo del Día', 'Descansa tus ojos cada 20 minutos mirando algo a 20 pies de distancia durante 20 segundos', '⏱️'),
+                createTip('Cuida tu Vista', 'Usa gafas de sol con protección UV incluso en días nublados', '🕶️'),
+                createTip('Recomendación', 'Mantén una distancia de al menos 50 cm entre tus ojos y la pantalla', '💻'),
+                createTip('Salud Visual', 'Parpadea frecuentemente para mantener tus ojos hidratados', '💧'),
+                createTip('Consejo Importante', 'Realiza exámenes visuales completos al menos una vez al año', '📅'),
+                createTip('Prevención', 'Una dieta rica en vitamina A, C y E ayuda a mantener tus ojos sanos', '🥕'),
+                createTip('Cuida tus Ojos', 'Nunca te frotes los ojos con las manos sucias', '🚫'),
+                createTip('Recomendación', 'Ajusta el brillo de tu pantalla para que coincida con la iluminación ambiental', '🔆'),
+                createTip('Salud Ocular', 'Duerme al menos 7-8 horas para que tus ojos descansen adecuadamente', '😴'),
+                createTip('Consejo del Día', 'Usa lágrimas artificiales si sientes sequedad ocular frecuente', '💊'),
+                createTip('Prevención', 'Protege tus ojos con gafas de seguridad al realizar trabajos riesgosos', '🥽'),
+                createTip('Importante', 'No uses lentes de contacto por más tiempo del recomendado', '⌚'),
+                createTip('Cuida tu Vista', 'Mantén una buena iluminación al leer o trabajar', '💡'),
+                createTip('Recomendación', 'Evita mirar directamente al sol, incluso con gafas oscuras', '☀️'),
+                createTip('Salud Visual', 'Limpia tus gafas diariamente con productos adecuados', '🧼'),
+                createTip('Consejo', 'Reduce el tiempo de pantalla antes de dormir para mejor descanso visual', '📱'),
+                createTip('Prevención', 'Mantén tus lentes de contacto siempre limpios y desinfectados', '🧴'),
+                createTip('Importante', 'Si usas computadora, posiciona la pantalla ligeramente por debajo del nivel de los ojos', '🖥️'),
+                createTip('Cuida tus Ojos', 'Consume alimentos ricos en omega-3 como pescado y nueces', '🐟'),
+                createTip('Recomendación', 'Mantén tu diabetes controlada para prevenir problemas visuales', '🩺'),
+                createTip('Salud Ocular', 'No compartas maquillaje de ojos para evitar infecciones', '💄'),
+                createTip('Consejo del Día', 'Usa filtros de luz azul en tus dispositivos electrónicos', '📲'),
+                createTip('Prevención', 'Mantén una distancia segura al ver televisión', '📺'),
+                createTip('Importante', 'Consulta inmediatamente si notas cambios en tu visión', '⚠️'),
+                createTip('Cuida tu Vista', 'Haz ejercicios oculares para fortalecer los músculos de tus ojos', '🏋️'),
+                // NUEVOS CONSEJOS (40 adicionales)
+                createTip('Salud Visual', 'Bebe suficiente agua para mantener tus ojos hidratados', '💧'),
+                createTip('Consejo Importante', 'Usa humidificador en ambientes con aire acondicionado', '🌬️'),
+                createTip('Prevención', 'Evita fumar, el tabaco daña los vasos sanguíneos de los ojos', '🚭'),
+                createTip('Cuida tus Ojos', 'Come verduras de hoja verde como espinaca y kale', '🥬'),
+                createTip('Recomendación', 'Mantén tu presión arterial bajo control', '❤️'),
+                createTip('Salud Ocular', 'Usa gafas con antirreflejante si trabajas con pantallas', '💻'),
+                createTip('Consejo del Día', 'Parpadea 10 veces seguidas cada hora frente a la computadora', '👁️'),
+                createTip('Importante', 'Retira el maquillaje de ojos antes de dormir', '🧴'),
+                createTip('Prevención', 'Usa protección ocular al nadar en piscinas', '🏊'),
+                createTip('Cuida tu Vista', 'Consume arándanos, son excelentes para la retina', '🫐'),
+                createTip('Recomendación', 'Mantén tus manos limpias antes de tocar tus ojos', '🧼'),
+                createTip('Salud Visual', 'Haz pausas visuales cada 30 minutos de lectura', '📚'),
+                createTip('Consejo Importante', 'Usa iluminación LED de luz cálida en tu hogar', '💡'),
+                createTip('Prevención', 'No uses gotas para ojos sin receta médica por tiempo prolongado', '💊'),
+                createTip('Cuida tus Ojos', 'Mantén una dieta balanceada rica en antioxidantes', '🥗'),
+                createTip('Recomendación', 'Ajusta el tamaño de letra en tus dispositivos para leer cómodamente', '📱'),
+                createTip('Salud Ocular', 'Realiza ejercicios de enfoque cercano-lejano diariamente', '🎯'),
+                createTip('Consejo del Día', 'Usa toallas limpias exclusivas para tu rostro', '🧻'),
+                createTip('Importante', 'Consulta si tienes antecedentes familiares de glaucoma', '👨‍👩‍👧'),
+                createTip('Prevención', 'Evita el uso excesivo de aire acondicionado directo', '❄️'),
+                createTip('Cuida tu Vista', 'Come zanahorias, son ricas en betacaroteno', '🥕'),
+                createTip('Recomendación', 'Mantén tus gafas de sol en un estuche protector', '🕶️'),
+                createTip('Salud Visual', 'Haz masajes suaves en las sienes para relajar los ojos', '💆'),
+                createTip('Consejo Importante', 'Usa lámpara de escritorio con luz natural', '🔦'),
+                createTip('Prevención', 'No uses lentes de contacto al dormir', '😴'),
+                createTip('Cuida tus Ojos', 'Consume huevos, contienen luteína y zeaxantina', '🥚'),
+                createTip('Recomendación', 'Mantén tu espacio de trabajo bien ventilado', '🪟'),
+                createTip('Salud Ocular', 'Usa compresas frías si sientes cansancio visual', '🧊'),
+                createTip('Consejo del Día', 'Limita el uso de dispositivos móviles en niños pequeños', '👶'),
+                createTip('Importante', 'Revisa tu vista si tienes dolores de cabeza frecuentes', '🤕'),
+                createTip('Prevención', 'Usa gafas graduadas si las necesitas, no fuerces la vista', '👓'),
+                createTip('Cuida tu Vista', 'Come pescado azul rico en omega-3 dos veces por semana', '🐟'),
+                createTip('Recomendación', 'Mantén la pantalla del ordenador a la altura de los ojos', '🖥️'),
+                createTip('Salud Visual', 'Haz ejercicio regularmente para mejorar la circulación ocular', '🏃'),
+                createTip('Consejo Importante', 'Usa gafas de protección al trabajar con químicos', '⚗️'),
+                createTip('Prevención', 'Evita leer con poca luz o en movimiento', '📖'),
+                createTip('Cuida tus Ojos', 'Consume cítricos ricos en vitamina C', '🍊'),
+                createTip('Recomendación', 'Mantén tus uñas cortas para evitar lesiones al tocarte los ojos', '✂️'),
+                createTip('Salud Ocular', 'Descansa la vista mirando al horizonte regularmente', '🌅'),
+                createTip('Consejo del Día', 'Usa gafas de sol polarizadas al conducir', '🚗')
+            ];
+
+            // Mezclar aleatoriamente todas las slides
+            return shuffleArray(allSlides);
+        }
+
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function showSlide(index) {
+            const container = document.getElementById('slideshowContainer');
+            container.innerHTML = shuffledSlides[index];
+        }
+
+        function createSlide(title, content, color1, color2, fontSize = 'clamp(1.5rem, 6vh, 3.5rem)') {
+            return `<div style="
+                width: 100%;
+                height: 100%;
+                flex: 1;
+                background: linear-gradient(135deg, ${color1} 0%, ${color2} 100%);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                text-align: center;
+                padding: clamp(1rem, 3vw, 2.5rem);
+                animation: fadeIn 1s ease-in;
+                overflow: hidden;
+            ">
+                <div style="font-size: ${fontSize}; font-weight: 800; margin-bottom: 1rem; text-shadow: 0 4px 12px rgba(0,0,0,0.3); line-height: 1.1; width: 95%;">
+                    ${title}
+                </div>
+                <div style="font-size: clamp(1rem, 3.5vh, 1.8rem); opacity: 0.95; font-weight: 300; line-height: 1.4; max-width: 95%;">
+                    ${content}
+                </div>
+            </div>`;
+        }
+
+        function createTrivia(title, content, icon) {
+            return `<div style="
+                width: 100%;
+                height: 100%;
+                flex: 1;
+                background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                text-align: center;
+                padding: clamp(1rem, 3vw, 2.5rem);
+                animation: fadeIn 1s ease-in;
+                overflow: hidden;
+            ">
+                <div style="font-size: clamp(2.5rem, 10vh, 5.5rem); margin-bottom: 0.5rem;">${icon}</div>
+                <div style="font-size: clamp(1.2rem, 5vh, 2.5rem); font-weight: 700; color: #fbbf24; margin-bottom: 1rem; text-transform: uppercase; width: 95%;">
+                    ${title}
+                </div>
+                <div style="font-size: clamp(0.9rem, 3.5vh, 1.6rem); opacity: 0.95; line-height: 1.4; max-width: 95%; font-weight: 300;">
+                    ${content}
+                </div>
+            </div>`;
+        }
+
+        function createTip(title, content, icon) {
+            return `<div style="
+                width: 100%;
+                height: 100%;
+                flex: 1;
+                background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                text-align: center;
+                padding: clamp(1rem, 3vw, 2.5rem);
+                animation: fadeIn 1s ease-in;
+                overflow: hidden;
+            ">
+                <div style="font-size: clamp(2.5rem, 10vh, 5.5rem); margin-bottom: 0.5rem;">${icon}</div>
+                <div style="font-size: clamp(1.2rem, 5vh, 2.5rem); font-weight: 700; margin-bottom: 1rem; text-transform: uppercase; width: 95%;">
+                    ${title}
+                </div>
+                <div style="font-size: clamp(0.9rem, 3.5vh, 1.6rem); opacity: 0.95; line-height: 1.4; max-width: 95%; font-weight: 400;">
+                    ${content}
+                </div>
+            </div>`;
+        }
+
+        function showSlide(index) {
+            const container = document.getElementById('playerContainer');
+
+            container.innerHTML = shuffledSlides[index] + `
+                <style>
+                    @keyframes fadeIn {
+                        from { opacity: 0; transform: scale(0.95); }
+                        to { opacity: 1; transform: scale(1); }
+                    }
+                </style>
+            `;
+        }
+
+        function showBrandedScreen() {
+            startSlideshow();
+        }
+
+        async function update() {
+            try {
+                const state = await getState();
+
+                // Update current call
+                let showingCurrent = false;
+                let current = null;
+
+                if (state.active && state.active.length > 0) {
+                    current = state.active[0];
+
+                    // Check freshness (only show if called < 45 seconds ago) 
+                    // AND status is calling
+                    let isFresh = false;
+                    if (current.called_at && current.status === 'calling') {
+                        const callTime = new Date(current.called_at).getTime();
+                        const now = new Date().getTime();
+                        // 20 seconds threshold (prevents old calls from re-appearing)
+                        if ((now - callTime) < 20000) {
+                            isFresh = true;
+                        }
+                    }
+
+                    // Solo mostramos en grande si es FRESH y LLAMANDO
+                    if (isFresh) {
+                        showingCurrent = true;
+
+                        const serviceName = (current.service || '').toLowerCase();
+                        const patientName = (current.meta && current.meta.full_name) ? current.meta.full_name : '';
+                        const el = document.getElementById('currentTicket');
+
+                        if (serviceName.includes('recep') || serviceName.includes('admisi') || !patientName) {
+                            el.innerText = current.code;
+                        } else {
+                            el.innerText = patientName;
+                        }
+
+                        document.getElementById('currentCounter').innerText = current.counter || '-';
+
+                        // Notify if new call signature
+                        const callSignature = `${current.id}_${current.called_at}`;
+
+                        if (!notifiedKeys.has(callSignature)) {
+                            notify(current);
+                            notifiedKeys.add(callSignature);
+
+                            // Prevent Set from growing indefinitely
+                            if (notifiedKeys.size > 50) {
+                                const firstKey = notifiedKeys.values().next().value;
+                                notifiedKeys.delete(firstKey);
+                            }
+                        }
+                    }
+                }
+
+                if (!showingCurrent) {
+                    document.getElementById('currentTicket').innerText = '-';
+                    document.getElementById('currentCounter').innerText = 'Espere su turno';
+                }
+
+                // Update queue (show last 6 for space)
+                const queueList = document.getElementById('queueList');
+                queueList.innerHTML = '';
+
+                let recentCalls = [];
+                // Logica de lista: 
+                // Si mostramos active[0] en grande, la lista empieza en active[1]
+                // Si ocultamos active[0] (por viejo), la lista empieza en active[0] (para que se vea en el historial)
+                if (state.active && state.active.length > 0) {
+                    if (showingCurrent) {
+                        recentCalls = state.active.slice(1);
+                    } else {
+                        recentCalls = state.active;
+                    }
+                }
+
+                const history = state.history || [];
+                const fullHistory = [...recentCalls, ...history];
+
+                fullHistory.slice(0, 7).forEach(ticket => {
+                    const row = document.createElement('div');
+                    row.className = 'queue-row';
+
+                    const serviceName = (ticket.service || '').toLowerCase();
+                    const patientName = (ticket.meta && ticket.meta.full_name) ? ticket.meta.full_name : '';
+                    let displayName = ticket.code || '-';
+
+                    if (patientName && !serviceName.includes('recep') && !serviceName.includes('admisi')) {
+                        displayName = patientName;
+                    }
+
+                    row.innerHTML = `
+                        <div style="font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px;">
+                            ${displayName}
+                        </div>
+                        <div>${ticket.counter || '-'}</div>
+                    `;
+                    queueList.appendChild(row);
+                });
+
+            } catch (e) {
+                console.error("Update error:", e);
+            }
+        }
+
+        async function saveConfig() {
+            try {
+                const ip = document.getElementById('cfgServerIp').value.trim();
+                const audio = document.getElementById('cfgAudioMode').checked;
+
+                localStorage.setItem('sga_server_ip', ip);
+                localStorage.setItem('sga_audio_mode', audio ? 'speech' : 'none');
+
+                // Persistir también en el backend de Python si existe (CRÍTICO para que no se pierda al reiniciar)
+                if (window.pywebview && window.pywebview.api) {
+                    try {
+                        console.log("Guardando IP en backend Python:", ip);
+                        await window.pywebview.api.save_ip(ip);
+                    } catch (e) {
+                        console.error("Error guardando en Python:", e);
+                    }
+                }
+
+                // Recarga forzada para aplicar cambios
+                window.location.href = window.location.pathname + "?reload=" + Date.now();
+            } catch (err) {
+                console.error("Error en saveConfig:", err);
+                alert("Error al guardar la configuración.");
+            }
+        }
+
+
+        init();
+    </script>
+</body>
+
+</html>

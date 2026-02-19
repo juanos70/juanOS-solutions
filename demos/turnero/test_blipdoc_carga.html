@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlipDoc - Agenda de Turnos (Prueba)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin: 20px auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .logo {
+            font-size: 3rem;
+        }
+
+        .form-card {
+            background: linear-gradient(135deg, #e8f4fd 0%, #d4e9f7 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 5px solid #3498db;
+        }
+
+        .form-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-field label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .form-field input,
+        .form-field select {
+            padding: 10px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-field input:focus,
+        .form-field select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 14px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        tr:hover {
+            background: #e8f4fd;
+            transition: all 0.2s ease;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-scheduled {
+            background: #ffeaa7;
+            color: #d63031;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border-left: 5px solid #28a745;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: #95a5a6;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+
+        .instructions strong {
+            color: #856404;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>👁️ BlipDoc - Centro de Oftalmología</h1>
+                <p style="color: #7f8c8d; margin-top: 8px;">Sistema de Gestión de Turnos</p>
+            </div>
+            <div class="logo">👁️</div>
+        </div>
+
+        <div class="info-box">
+            <strong>💡 Página de Prueba con Tampermonkey:</strong><br>
+            Esta página simula el formulario de BlipDoc donde el administrativo carga turnos.
+            <br><br>
+            <strong>Pasos:</strong><br>
+            1. Completa el formulario abajo<br>
+            2. Click en "Agregar Turno" - se agregará a la tabla<br>
+            3. Instala el script de Tampermonkey<br>
+            4. Recarga la página - verás botones "🔔 Sync SGA"<br>
+            5. Click para enviar al sistema de turnero
+        </div>
+
+        <!-- FORMULARIO DE CARGA -->
+        <div class="form-card">
+            <div class="form-title">📝 Agendar Nuevo Turno</div>
+
+            <form id="appointmentForm" onsubmit="addAppointment(event)">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="inputDni">DNI *</label>
+                        <input type="text" id="inputDni" required maxlength="9" placeholder="12345678">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="inputNombre">Nombre Completo *</label>
+                        <input type="text" id="inputNombre" required placeholder="Juan Pérez">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="inputFecha">Fecha del Turno *</label>
+                        <input type="date" id="inputFecha" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="inputHora">Hora del Turno *</label>
+                        <input type="time" id="inputHora" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="inputServicio">Servicio *</label>
+                        <select id="inputServicio" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="Consulta Oftalmológica">Consulta Oftalmológica</option>
+                            <option value="Fondo de Ojo">Fondo de Ojo</option>
+                            <option value="Retinografía">Retinografía</option>
+                            <option value="Campo Visual">Campo Visual</option>
+                            <option value="OCT (Tomografía)">OCT (Tomografía)</option>
+                            <option value="Refracción">Refracción</option>
+                            <option value="Topografía Corneal">Topografía Corneal</option>
+                            <option value="Paquimetría">Paquimetría</option>
+                            <option value="Biometría">Biometría</option>
+                            <option value="Lensometría">Lensometría</option>
+                            <option value="Receta de Lentes">Receta de Lentes</option>
+                            <option value="Control Post-Operatorio">Control Post-Operatorio</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="inputEspecialidad">Especialidad</label>
+                        <input type="text" id="inputEspecialidad" placeholder="Opcional">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    ➕ Agregar Turno
+                </button>
+            </form>
+        </div>
+
+        <!-- TABLA DE TURNOS -->
+        <h2 style="color: #2c3e50; margin-bottom: 15px;">📅 Turnos Agendados</h2>
+
+        <div id="tableContainer">
+            <div class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <h3>No hay turnos agendados</h3>
+                <p>Utiliza el formulario de arriba para agregar turnos</p>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <strong>🔧 Integración con Tampermonkey:</strong><br>
+            Una vez que agregues turnos a la tabla, Tampermonkey detectará la tabla y agregará botones
+            de sincronización en cada fila. Al hacer clic, enviará los datos al sistema de turnero SGA.
+            <br><br>
+            Archivo del script: <code>TAMPERMONKEY_SCRIPT_BLIPDOC_SYNC.js</code>
+        </div>
+    </div>
+
+    <script>
+        // Array para almacenar los turnos
+        let appointments = [];
+
+        // Cargar turnos del localStorage al iniciar
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('blipdoc_appointments');
+            if (saved) {
+                appointments = JSON.parse(saved);
+                renderTable();
+            }
+
+            // Establecer fecha de hoy por defecto
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inputFecha').value = today;
+        });
+
+        function addAppointment(event) {
+            event.preventDefault();
+
+            const appointment = {
+                id: Date.now(),
+                dni: document.getElementById('inputDni').value.trim(),
+                nombre: document.getElementById('inputNombre').value.trim(),
+                fecha: document.getElementById('inputFecha').value,
+                hora: document.getElementById('inputHora').value,
+                servicio: document.getElementById('inputServicio').value,
+                especialidad: document.getElementById('inputEspecialidad').value.trim() || ''
+            };
+
+            // Agregar al array
+            appointments.push(appointment);
+
+            // Guardar en localStorage
+            localStorage.setItem('blipdoc_appointments', JSON.stringify(appointments));
+
+            // Actualizar tabla
+            renderTable();
+
+            // Limpiar formulario
+            document.getElementById('appointmentForm').reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inputFecha').value = today;
+
+            // Feedback visual
+            showNotification('✓ Turno agregado correctamente');
+        }
+
+        function removeAppointment(id) {
+            if (confirm('¿Eliminar este turno?')) {
+                appointments = appointments.filter(a => a.id !== id);
+                localStorage.setItem('blipdoc_appointments', JSON.stringify(appointments));
+                renderTable();
+                showNotification('Turno eliminado');
+            }
+        }
+
+        function clearAll() {
+            if (confirm('¿Eliminar TODOS los turnos?')) {
+                appointments = [];
+                localStorage.removeItem('blipdoc_appointments');
+                renderTable();
+                showNotification('Todos los turnos eliminados');
+            }
+        }
+
+        function renderTable() {
+            const container = document.getElementById('tableContainer');
+
+            if (appointments.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>No hay turnos agendados</h3>
+                        <p>Utiliza el formulario de arriba para agregar turnos</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Ordenar por fecha y hora
+            const sorted = [...appointments].sort((a, b) => {
+                const dateA = new Date(a.fecha + 'T' + a.hora);
+                const dateB = new Date(b.fecha + 'T' + b.hora);
+                return dateA - dateB;
+            });
+
+            let html = `
+                <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="color: #64748b; font-weight: 600;">
+                        Total: ${appointments.length} turnos
+                    </div>
+                    <button class="btn btn-danger" onclick="clearAll()">
+                        🗑️ Limpiar Todos
+                    </button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Hora</th>
+                            <th>Paciente</th>
+                            <th>DNI</th>
+                            <th>Servicio</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            sorted.forEach(appt => {
+                const fecha = new Date(appt.fecha + 'T12:00:00');
+                const fechaFormato = fecha.toLocaleDateString('es-AR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+
+                html += `
+                    <tr data-appointment-id="${appt.id}">
+                        <td><strong>${fechaFormato}</strong></td>
+                        <td><strong>${appt.hora}</strong></td>
+                        <td>${appt.nombre}</td>
+                        <td>${appt.dni}</td>
+                        <td>${appt.servicio}</td>
+                        <td><span class="badge badge-scheduled">Agendado</span></td>
+                        <td>
+                            <button class="btn btn-danger" onclick="removeAppointment(${appt.id})">
+                                ✗ Eliminar
+                            </button>
+                            <div style="font-size: 0.75rem; color: #95a5a6; margin-top: 4px; font-style: italic;">
+                                Tampermonkey agregará botón de sync aquí
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+                color: white;
+                padding: 15px 25px;
+                border-radius: 8px;
+                font-weight: 600;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transition = 'opacity 0.3s';
+                setTimeout(() => notification.remove(), 300);
+            }, 2500);
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,41 @@
+
+# 🏥 Guía de Instalación en Red
+
+Para usar el sistema en varias computadoras (Recepción, Kiosco, TV, etc.), todas deben estar conectadas a la misma red WiFi o cableada.
+
+## PASO 1: Iniciar el Servidor (PC Principal)
+
+1. En la computadora que hará de SERVIDOR, ejecute `python server.py`.
+2. Verá un mensaje como este:
+   
+   ```
+   =======================================================
+    SERVIDOR INICIADO EN: http://192.168.1.50:5001
+    Usar esta IP para conectar las otras PCs
+   =======================================================
+   ```
+   
+   ⚠️ **Anote esa dirección IP** (ej: 192.168.1.50).
+
+## PASO 2: Conectar las otras PCs
+
+Vaya a cada computadora y abra el navegador (Chrome, Edge, etc.) e ingrese la dirección según corresponda:
+
+### 🖥️ PC KIOSCO (Totem)
+Escriba: `http://192.168.1.50:5001/kiosk.html`
+*(Poner en pantalla completa con F11)*
+
+### 📺 PC MONITOR (TV Sala de Espera)
+Escriba: `http://192.168.1.50:5001/panel.html`
+*(O descargue y ejecute el archivo INICIAR_PANTALLA_TV.bat si está en la misma PC)*
+
+### 👩‍💻 PC RECEPCIÓN (Mesa de Entrada)
+Escriba: `http://192.168.1.50:5001/reception.html`
+
+### 👨‍⚕️ PC MÉDICOS (Consultorios)
+Escriba: `http://192.168.1.50:5001/atencion.html`
+
+---
+
+**Nota:** Reemplace `192.168.1.50` por la IP real que le mostró el servidor en el Paso 1.
+Si la IP cambia cada día, configure una IP Fija en la PC Servidor.

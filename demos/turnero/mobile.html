@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguimiento de Turno | Turnero Mobile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: #0c0e14;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 2rem;
+        }
+
+        .mobile-card {
+            width: 90%;
+            max-width: 400px;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        .status-waiting {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent-primary);
+            border: 1px solid var(--accent-primary);
+        }
+
+        .status-calling {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .wait-number {
+            font-size: 5rem;
+            font-weight: 800;
+            margin: 1rem 0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 2rem;
+            text-align: left;
+        }
+
+        .info-item label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .info-item div {
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="glass-card mobile-card" id="app">
+        <img src="logo_spina.png" alt="Logo Spina" style="height:70px; margin-bottom:1.5rem;">
+        <div id="statusBadge" class="status-badge status-waiting">Esperando</div>
+
+        <p>Su Turno</p>
+        <div id="myNumber" class="wait-number">--</div>
+
+        <div id="positionInfo">
+            <p style="color: var(--text-secondary);">Personas antes que usted:</p>
+            <h2 id="peopleAhead" style="font-size: 3rem; margin: 0.5rem 0;">-</h2>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <label>Servicio</label>
+                <div id="myService">-</div>
+            </div>
+            <div class="info-item">
+                <label>Ventanilla</label>
+                <div id="myCounter">-</div>
+            </div>
+        </div>
+
+        <button class="btn btn-secondary" style="margin-top: 2rem; width: 100%;"
+            onclick="location.reload()">Actualizar</button>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const myTicketId = parseInt(urlParams.get('id'));
+
+        async function updateMobile() {
+            if (!myTicketId) return;
+            const state = await getState();
+            const myTicket = state.queue.find(t => t.id === myTicketId);
+
+            if (!myTicket) {
+                document.getElementById('app').innerHTML = "<h1>Ticket no encontrado</h1>";
+                return;
+            }
+
+            document.getElementById('myNumber').innerText = myTicket.code;
+            document.getElementById('myService').innerText = myTicket.service;
+
+            if (myTicket.status === 'calling') {
+                const badge = document.getElementById('statusBadge');
+                badge.innerText = "¡SU TURNO!";
+                badge.className = "status-badge status-calling";
+                document.getElementById('myCounter').innerText = myTicket.counter || "Asignando...";
+                document.getElementById('positionInfo').innerHTML = "<h2 style='color: var(--success)'>Por favor, acérquese</h2>";
+            } else if (myTicket.status === 'completed') {
+                document.getElementById('statusBadge').innerText = "Atendido";
+                document.getElementById('positionInfo').innerHTML = "<p>Su atención ha finalizado.</p>";
+            } else {
+                // Calculate position
+                const waitingList = state.queue.filter(t => t.status === 'waiting');
+                const myIndex = waitingList.findIndex(t => t.id === myTicketId);
+                document.getElementById('peopleAhead').innerText = myIndex === -1 ? 0 : myIndex;
+            }
+        }
+
+        setInterval(updateMobile, 5000);
+        updateMobile();
+    </script>
+</body>
+
+</html>

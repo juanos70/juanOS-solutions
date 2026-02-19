@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mesa de Entrada</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .layout {
+            display: grid;
+            grid-template-columns: clamp(300px, 25vw, 450px) 1fr;
+            height: 100vh;
+            gap: 2vw;
+            padding: 2vh 2vw;
+        }
+
+        .queue-item {
+            padding: 1.5vh 1rem;
+            margin-bottom: 0.8vh;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .queue-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: scale(1.02);
+        }
+
+        .active-area {
+            text-align: center;
+            padding: 5vh 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .big-code {
+            font-size: clamp(4rem, 12vh, 8rem);
+            font-weight: 800;
+            margin: 2vh 0;
+            color: var(--accent-primary);
+            line-height: 1;
+        }
+
+        select {
+            background: #111;
+            border: 1px solid #444;
+            color: white;
+            padding: 0.8rem;
+            border-radius: 10px;
+            width: 100%;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+
+<body style="padding-top: 40px;">
+    <!-- CUSTOM PREMIUM TITLE BAR (Removes Python Icon) -->
+    <div
+        style="position:fixed; top:0; left:0; width:100%; height:40px; background:#1a1c4d; display:flex; justify-content:space-between; align-items:center; padding: 0 20px; z-index:20000; -webkit-app-region: drag; color:white; font-family: 'Outfit', sans-serif;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <img src="logo_spina.png" style="height:20px;">
+            <span style="font-size:12px; font-weight:600; letter-spacing:1px; opacity:0.8;">MESA DE ENTRADA - CENTRO DE
+                OJOS SPINA</span>
+        </div>
+        <div style="display:flex; height:100%;">
+            <div onclick="window.minimize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">_</div>
+            <div onclick="window.close()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer; background:#c42b1c;"
+                class="title-btn-close">×</div>
+        </div>
+    </div>
+    <style>
+        .title-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .title-btn-close:hover {
+            background: #e81123 !important;
+        }
+    </style>
+    <script>
+        window.close = () => { window.pywebview.api.close(); }
+        window.minimize = () => { window.pywebview.api.minimize(); }
+    </script>
+    <div class="layout">
+        <!-- Sidebar Queue -->
+        <div class="glass-card" style="display: flex; flex-direction: column; overflow: hidden;">
+            <div style="padding: 1.5rem; border-bottom: 1px solid var(--surface-border); text-align:center;">
+                <img src="logo_spina.png" alt="Logo" style="height:80px; margin-bottom:1rem;">
+                <h3>Mesa de Entrada</h3>
+
+                <div style="margin: 1rem 0; text-align: left;">
+                    <label style="font-size: 0.7rem; opacity: 0.6; text-transform: uppercase;">Puesto:</label>
+                    <select id="counterSelect" onchange="changeCounter()"
+                        style="width: 100%; margin-top: 0.3rem; background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 0.5rem;"></select>
+                </div>
+
+                <small id="queueCount">0 esperando</small>
+            </div>
+            <div id="queueList" style="flex:1; overflow-y: auto; padding: 1rem;"></div>
+            <div style="padding: 1rem;">
+                <button class="btn btn-secondary" style="width:100%" onclick="location.href='index.html'">Salir</button>
+            </div>
+        </div>
+
+        <!-- Main Area -->
+        <div class="glass-card active-area" id="mainArea">
+            <h2 style="opacity: 0.7; cursor: pointer;">MESA DE ENTRADA</h2>
+            <div id="idleState">
+                <p style="margin: 2rem 0; font-size: 1.5rem;">Disponible</p>
+                <button class="btn btn-primary" style="padding: 1.5rem 3rem; font-size: 1.2rem;" onclick="callNext()">
+                    LLAMAR SIGUIENTE
+                </button>
+            </div>
+
+            <div id="activeState" style="display: none;">
+                <div class="big-code" id="activeCode">--</div>
+                <div style="margin-bottom: 2rem;">
+                    <span id="activePrio"
+                        style="padding: 0.5rem 1rem; border-radius: 20px; background: #333; font-size: 0.9rem;">Normal</span>
+                    <p style="margin-top: 1rem; font-size: 1.2rem;">Servicio: <strong id="activeService">--</strong></p>
+                </div>
+
+                <div style="background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 12px; text-align: left;">
+                    <label>➔ DERIVAR A CONSULTORIO:</label>
+                    <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+                        <select id="targetService"></select>
+                        <button class="btn btn-primary" onclick="derive()">DERIVAR</button>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; justify-content: center; gap: 1rem;">
+                    <button class="btn btn-secondary" onclick="notifyAgain()">REPETIR LLAMADO</button>
+                    <button class="btn btn-secondary" style="color: #ef4444; border-color: #ef4444;"
+                        onclick="cancelTicket()">FINALIZAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIG OVERLAY (Hidden) -->
+    <div id="configOverlay"
+        style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:20000; display:none; justify-content:center; align-items:center; flex-direction:column;">
+        <div class="glass-card" style="padding:3rem; text-align:center; width:400px;">
+            <h2 style="color:white; margin-bottom:1rem;">Configuración de Red</h2>
+            <input type="text" id="cfgServerIp" placeholder="IP Servidor (Ej: 192.168.1.50)"
+                style="padding:1rem; border:1px solid #444; width:100%; margin-bottom:1.5rem; background:#222; color:white; border-radius:8px;">
+            <button class="btn btn-primary" style="width:100%;" onclick="saveConfig()">Guardar y Conectar</button>
+        </div>
+    </div>
+
+    <!-- TRANSFER OVERLAY -->
+    <div id="transferOverlay"
+        style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:20000; display:none; justify-content:center; align-items:center; flex-direction:column;">
+        <div class="glass-card"
+            style="padding:2rem; text-align:center; width:400px; position:relative; background:#1e1e1e; border:1px solid #333;">
+            <div onclick="closeTransfer()"
+                style="position:absolute; top:10px; right:15px; cursor:pointer; color:#fff; font-size:1.5rem;">&times;
+            </div>
+            <h2 id="transferTitle" style="color:white; margin-bottom:1rem;">Derivar Ticket</h2>
+            <input type="hidden" id="transferTicketId">
+            <p style="color:#aaa; margin-bottom:0.5rem; font-size:0.9rem;">Seleccione el nuevo destino:</p>
+            <select id="quickTargetService"
+                style="padding:0.8rem; border:1px solid #444; width:100%; margin-bottom:1.5rem; background:#333; color:white; border-radius:8px; display:block;">
+                <!-- Options populated dynamically -->
+            </select>
+            <button class="btn btn-primary" style="width:100%;" onclick="confirmQuickTransfer()">Confirmar
+                Derivación</button>
+        </div>
+    </div>
+
+    <img src="logo_spina.png"
+        style="position:fixed; bottom:20px; right:20px; height:50px; opacity:0.25; pointer-events:none; z-index:9999;"
+        alt="Watermark">
+    <script src="shared.js"></script>
+    <script>
+        // Assuming this is a special Reception Counter. In real app, configure which one.
+        let currentTicket = null;
+        let selectedCounterId = null;
+        let services = [];
+        let counters = [];
+
+        async function saveConfig() {
+            const ip = document.getElementById('cfgServerIp').value.trim();
+            localStorage.setItem('sga_server_ip', ip);
+            if (window.pywebview && window.pywebview.api) {
+                await window.pywebview.api.save_ip(ip);
+            }
+            location.reload();
+        }
+
+        async function init() {
+            const savedIp = await syncServerIp();
+
+            if (savedIp) {
+                document.getElementById('cfgServerIp').value = savedIp;
+            }
+
+            if (!savedIp || savedIp.trim() === "") {
+                document.getElementById('configOverlay').style.display = 'flex';
+                return;
+            }
+
+            try {
+                // Cargar Servicios para derivar
+                const rSvc = await apiFetch('/api/services');
+                services = await rSvc.json();
+                const selTarget = document.getElementById('targetService');
+                selTarget.innerHTML = services
+                    .filter(s => s.name !== 'Recepción')
+                    .map(s => `<option value="${s.name}">${s.name}</option>`)
+                    .join('');
+
+                // Cargar Puestos de Recepción (Filtramos solo tipo 'reception')
+                const rCnt = await apiFetch('/api/counters');
+                let allCounters = await rCnt.json();
+                counters = allCounters; // Guardamos todos para derivar si es necesario
+
+                const receptionCounters = allCounters.filter(c => c.type === 'reception');
+                const selCnt = document.getElementById('counterSelect');
+                selCnt.innerHTML = receptionCounters.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+                selectedCounterId = localStorage.getItem('sga_reception_counter') || (receptionCounters[0] ? receptionCounters[0].id : null);
+                if (selectedCounterId) selCnt.value = selectedCounterId;
+
+                setInterval(refresh, 2000);
+                refresh();
+            } catch (e) {
+                console.error("Init error:", e);
+                document.getElementById('configOverlay').style.display = 'flex';
+            }
+        }
+
+        function changeCounter() {
+            selectedCounterId = document.getElementById('counterSelect').value;
+            localStorage.setItem('sga_reception_counter', selectedCounterId);
+            refresh();
+        }
+
+        async function refresh() {
+            try {
+                const state = await getState();
+
+                // Actualizar lista de espera
+                const queueList = document.getElementById('queueList');
+                queueList.innerHTML = state.queue.length ? '' : '<div style="opacity:0.3; text-align:center; padding:1rem;">Nadie esperando</div>';
+
+                state.queue.forEach(t => {
+                    const div = document.createElement('div');
+                    div.className = 'queue-item';
+                    div.innerHTML = `
+                        <div>
+                            <div style="font-weight:bold; color:white;">${t.code}</div>
+                            <div style="font-size:0.8rem; opacity:0.7;">${t.service}</div>
+                            <div style="font-size:0.7rem; color:${t.priority_color}">${t.priority}</div>
+                            ${t.counter ? `<div style="font-size:0.75rem; color:var(--accent-primary); font-weight:bold; margin-top:4px; display:flex; align-items:center; gap:4px;">
+                                <span style="font-size:1rem;">➔</span> ${t.counter}
+                            </div>` : ''}
+                        </div>
+                        <div onclick="quickTransfer('${t.code}', ${t.id}); event.stopPropagation();" 
+                             style="cursor:pointer; background:rgba(255,255,255,0.1); width:32px; height:32px; border-radius:50%; display:flex; 
+                                    justify-content:center; align-items:center; transition:0.2s; font-size:1.2rem; color: #aaa;" 
+                             onmouseover="this.style.background='rgba(255,255,255,0.3)'; this.style.color='#fff';" 
+                             onmouseout="this.style.background='rgba(255,255,255,0.1)'; this.style.color='#aaa';"
+                             title="Derivar Rápido (Re-asignar)">
+                            ➜
+                        </div>
+                    `;
+                    queueList.appendChild(div);
+                });
+                document.getElementById('queueCount').innerText = `${state.queue.length} esperando`;
+
+                // Verificar si hay ticket activo en este puesto
+                currentTicket = state.active.find(t => String(t.counter_id) === String(selectedCounterId));
+
+                if (currentTicket) {
+                    document.getElementById('idleState').style.display = 'none';
+                    document.getElementById('activeState').style.display = 'block';
+                    document.getElementById('activeCode').innerText = currentTicket.code;
+                    document.getElementById('activeService').innerText = currentTicket.service;
+                    document.getElementById('activePrio').innerText = currentTicket.priority;
+                    document.getElementById('activePrio').style.color = currentTicket.priority_color;
+                } else {
+                    document.getElementById('idleState').style.display = 'block';
+                    document.getElementById('activeState').style.display = 'none';
+                }
+            } catch (e) { }
+        }
+
+        async function callNext() {
+            if (!selectedCounterId) return alert("Seleccione un puesto primero");
+            try {
+                const res = await apiFetch('/api/tickets/call_next', {
+                    method: 'POST',
+                    body: JSON.stringify({ counter_id: selectedCounterId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    notify(data.ticket.code, document.getElementById('counterSelect').selectedOptions[0].text);
+                    refresh();
+                } else {
+                    alert(data.error || "No hay nadie esperando");
+                }
+            } catch (e) { alert("Error al llamar"); }
+        }
+
+        async function derive() {
+            if (!currentTicket) return;
+            const target = document.getElementById('targetService').value;
+            transferTicket(currentTicket.id, target);
+        }
+
+        async function quickTransfer(msg, ticketId) {
+            // Mostrar modal de transferencia rápida
+            document.getElementById('transferTicketId').value = ticketId;
+            document.getElementById('transferTitle').innerText = `Derivar ${msg}`;
+
+            // Llenar select con servicios disponibles
+            const sel = document.getElementById('quickTargetService');
+            let html = '<optgroup label="➔ DERIVAR A ESPECIALIDAD (COLA)">';
+            html += services
+                .filter(s => s.name !== 'Recepción')
+                .map(s => `<option value="svc:${s.name}">${s.name}</option>`)
+                .join('');
+            html += '</optgroup>';
+
+            html += '<optgroup label="➔ DERIVAR A CONSULTORIO (PUESTO)">';
+            html += counters.map(c => `<option value="cnt:${c.id}">${c.name}</option>`).join('');
+            html += '</optgroup>';
+
+            sel.innerHTML = html;
+            document.getElementById('transferOverlay').style.display = 'flex';
+        }
+
+        async function confirmQuickTransfer() {
+            const ticketId = document.getElementById('transferTicketId').value;
+            const target = document.getElementById('quickTargetService').value;
+
+            let body = { ticket_id: ticketId, new_service: target };
+
+            if (target.startsWith('cnt:')) {
+                body = { ticket_id: ticketId, new_counter_id: target.replace('cnt:', '') };
+            } else if (target.startsWith('svc:')) {
+                body = { ticket_id: ticketId, new_service: target.replace('svc:', '') };
+            }
+
+            try {
+                const res = await apiFetch('/api/tickets/transfer', {
+                    method: 'POST',
+                    body: JSON.stringify(body)
+                });
+                if ((await res.json()).success) {
+                    refresh();
+                } else {
+                    alert("Error al derivar");
+                }
+            } catch (e) { alert("Error de red"); }
+            document.getElementById('transferOverlay').style.display = 'none';
+        }
+
+        function closeTransfer() {
+            document.getElementById('transferOverlay').style.display = 'none';
+        }
+
+        async function transferTicket(tId, targetService) {
+            // Legacy wrapper
+            let body = { ticket_id: tId, new_service: targetService };
+            try {
+                const res = await apiFetch('/api/tickets/transfer', {
+                    method: 'POST',
+                    body: JSON.stringify(body)
+                });
+                if ((await res.json()).success) {
+                    refresh();
+                } else {
+                    alert("Error al derivar");
+                }
+            } catch (e) { alert("Error de red"); }
+        }
+
+        async function cancelTicket() {
+            if (!currentTicket) return;
+            try {
+                await apiFetch('/api/tickets/action', {
+                    method: 'POST',
+                    body: JSON.stringify({ ticket_id: currentTicket.id, action: 'finish' })
+                });
+                refresh();
+            } catch (e) { }
+        }
+
+        async function notifyAgain() {
+            if (!currentTicket) return;
+            try {
+                await apiFetch('/api/tickets/action', {
+                    method: 'POST',
+                    body: JSON.stringify({ ticket_id: currentTicket.id, action: 'recall' })
+                });
+                notify(currentTicket.code, document.getElementById('counterSelect').selectedOptions[0].text);
+            } catch (e) { }
+        }
+
+        if (window.pywebview) {
+            init();
+        } else {
+            window.addEventListener('pywebviewready', init);
+            setTimeout(() => { if (!window.pywebview) init(); }, 1000);
+        }
+    </script>
+</body>
+
+</html>

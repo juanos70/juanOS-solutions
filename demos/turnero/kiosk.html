@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kiosco - Centro de ojos SPINA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        :root {
+            --tesla-blue: #303387;
+            --tesla-bg: #f5f7f9;
+            --tesla-text: #1a1c4d;
+            --tesla-gray: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--tesla-bg) !important;
+            color: var(--tesla-text) !important;
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            /* Prohibido el scroll */
+            background-image: none !important;
+        }
+
+        .kiosk-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 5%;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .brand-zone {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .brand-name {
+            font-weight: 800;
+            font-size: clamp(1rem, 2vh, 1.5rem);
+            color: var(--tesla-blue);
+            line-height: 1;
+        }
+
+        #kioskClock {
+            font-size: clamp(1rem, 2vh, 1.3rem);
+            font-weight: 600;
+            color: var(--tesla-blue);
+        }
+
+        .main-container {
+            flex: 1;
+            width: 100%;
+            padding: 1vh 5%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Step containers */
+        #stepDni,
+        #stepOptions,
+        #stepServices {
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-evenly;
+            /* Distribución equitativa */
+            animation: fadeIn 0.5s ease;
+        }
+
+        .welcome-title {
+            font-size: clamp(1.5rem, 5vh, 3rem);
+            font-weight: 800;
+            background: linear-gradient(to right, #303387, #4f46e5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0;
+            line-height: 1;
+        }
+
+        .instruction-subtitle {
+            font-size: clamp(0.8rem, 2vh, 1.2rem);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--tesla-blue);
+            font-weight: 700;
+            opacity: 0.8;
+        }
+
+        /* DNI KEYPAD STYLES - COMPACT FOR SCREEN FIT */
+        .dni-display {
+            background: var(--tesla-blue);
+            color: white;
+            font-size: clamp(1.8rem, 6vh, 3rem);
+            padding: 0 1.5rem;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            height: clamp(50px, 10vh, 80px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.4);
+            letter-spacing: 2px;
+        }
+
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .key-btn {
+            background: var(--tesla-blue);
+            color: white;
+            border: none;
+            padding: clamp(0.5rem, 1.8vh, 1.2rem) 0;
+            font-size: clamp(1.2rem, 3.5vh, 2rem);
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 4px 0 #1c1e50;
+            user-select: none;
+        }
+
+        .key-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1c1e50;
+        }
+
+        .continuar-btn {
+            width: 90%;
+            max-width: 500px;
+            background: #cbd5e1 !important;
+            color: #64748b !important;
+            padding: clamp(0.8rem, 2.5vh, 1.5rem) !important;
+            font-size: clamp(1.2rem, 2.5vh, 1.8rem) !important;
+            font-weight: 800 !important;
+            border-radius: 12px !important;
+            border: none;
+            cursor: not-allowed;
+            text-transform: uppercase !important;
+        }
+
+        .continuar-btn.active {
+            background: #10b981 !important;
+            color: white !important;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .prioridad-box {
+            background: #0ea5e9;
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            border: 2px solid white;
+        }
+
+        .prioridad-box div:first-child {
+            font-size: 1.5rem;
+        }
+
+        .prioridad-box div:last-child {
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+
+        .continuar-btn.active {
+            background: #10b981 !important;
+            color: white !important;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .prioridad-box {
+            position: fixed;
+            right: 2vw;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #0ea5e9;
+            color: white;
+            padding: 1.5vh 1vw;
+            border-radius: 20px;
+            width: clamp(80px, 12vw, 140px);
+            text-align: center;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid white;
+        }
+
+        .prioridad-box:hover {
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .prioridad-box div:first-child {
+            font-size: clamp(2rem, 5vh, 3.5rem);
+        }
+
+        .prioridad-box div:last-child {
+            font-size: clamp(0.8rem, 1.5vh, 1.2rem);
+            font-weight: 800;
+            margin-top: 5px;
+        }
+
+        /* OPTION STEP STYLES */
+        .tesla-btn {
+            width: 100%;
+            max-width: 750px;
+            background: var(--tesla-blue) !important;
+            color: white !important;
+            padding: clamp(1.5rem, 5vh, 3.5rem) !important;
+            font-size: clamp(2rem, 5vh, 4rem) !important;
+            font-weight: 800 !important;
+            border-radius: 25px !important;
+            border: none !important;
+            margin-bottom: 3vh;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(48, 51, 135, 0.25);
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .tesla-btn:active {
+            transform: scale(0.97);
+        }
+
+        .back-btn {
+            position: fixed;
+            bottom: 4vh;
+            left: 4vw;
+            background: #64748b !important;
+            color: white !important;
+            padding: 1.2rem 3rem !important;
+            border-radius: 15px !important;
+            font-weight: 700 !important;
+            font-size: 1.4rem !important;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* MODAL */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 5vw;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 650px;
+            padding: 5vh 3vw;
+            text-align: center;
+            border: 5px solid var(--tesla-blue);
+            border-radius: 40px;
+            background: white;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.15);
+        }
+
+        /* MEDIA QUERIES FOR MOBILE/TABLET PORTRAIT */
+        @media (max-width: 1024px) {
+            .prioridad-box {
+                position: static;
+                transform: none;
+                width: 90%;
+                max-width: 550px;
+                margin: 0 auto 3vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 2rem;
+                padding: 1.5vh;
+            }
+
+            .prioridad-box:hover {
+                transform: scale(1.03);
+            }
+
+            .welcome-title {
+                font-size: clamp(2.5rem, 6vh, 4rem);
+            }
+
+            .back-btn {
+                position: static;
+                width: 90%;
+                max-width: 550px;
+                margin: 4vh auto 0;
+                display: block;
+            }
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .spinner-small {
+            width: 80px;
+            height: 80px;
+            border: 8px solid #f1f5f9;
+            border-top-color: var(--tesla-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+
+<body
+    style="background: var(--tesla-bg) !important; color: var(--tesla-text) !important; font-family: 'Outfit', sans-serif;">
+
+    <div class="kiosk-header">
+        <div class="brand-zone">
+            <img id="systemLogo" src="logo_spina.png" alt="Logo Spina" style="height:clamp(70px, 12vh, 120px);">
+            <div class="brand-name">Centro de ojos SPINA</div>
+        </div>
+        <div id="kioskClock">00:00</div>
+    </div>
+
+    <div class="main-container">
+
+        <!-- PASO 1: INGRESO DNI -->
+        <div id="stepDni">
+            <h1 class="welcome-title">Bienvenido/a</h1>
+            <p class="instruction-subtitle">INGRESE SU DNI</p>
+
+            <div class="prioridad-box" onclick="togglePriority()">
+                <div>♿</div>
+                <div>Prioridad</div>
+            </div>
+
+            <div class="dni-display" id="dniDisplay" onclick="document.getElementById('hiddenDniInput').focus()"></div>
+            <!-- Input invisible para capturar teclado del sistema / escáneres -->
+            <input type="number" id="hiddenDniInput"
+                style="position:absolute; opacity:0; pointer-events:none; top:-100px;"
+                oninput="handleHiddenInput(this)">
+
+            <div class="keypad-grid">
+                <button class="key-btn" onclick="pressKey('1')">1</button>
+                <button class="key-btn" onclick="pressKey('2')">2</button>
+                <button class="key-btn" onclick="pressKey('3')">3</button>
+                <button class="key-btn" onclick="pressKey('4')">4</button>
+                <button class="key-btn" onclick="pressKey('5')">5</button>
+                <button class="key-btn" onclick="pressKey('6')">6</button>
+                <button class="key-btn" onclick="pressKey('7')">7</button>
+                <button class="key-btn" onclick="pressKey('8')">8</button>
+                <button class="key-btn" onclick="pressKey('9')">9</button>
+                <button class="key-btn" onclick="clearDni()">X</button>
+                <button class="key-btn" onclick="pressKey('0')">0</button>
+                <button class="key-btn" onclick="backspace()">←</button>
+            </div>
+
+            <button id="btnDniContinue" class="continuar-btn" onclick="dniContinue()" disabled>Continuar</button>
+        </div>
+
+        <!-- PASO 2: OPCIONES (CON/SIN TURNO) -->
+        <div id="stepOptions" style="display:none;">
+            <h1 class="welcome-title">Bienvenido/a</h1>
+            <p class="instruction-subtitle">SELECCIONE UNA OPCIÓN</p>
+            <div style="display:flex; flex-direction:column; align-items:center; width: 100%;">
+                <button class="tesla-btn" onclick="selectOption('CON TURNO')">Con turno</button>
+                <button class="tesla-btn" onclick="selectOption('SIN TURNO')">Sin turno</button>
+            </div>
+            <button class="back-btn" onclick="goToDni()">Volver</button>
+        </div>
+
+        <!-- PASO 3: SERVICIOS -->
+        <div id="stepServices" style="display:none;">
+            <h1 class="welcome-title">Bienvenido/a</h1>
+            <p class="instruction-subtitle">ELIJA EL SERVICIO</p>
+            <div id="serviceGrid" style="display:flex; flex-direction:column; align-items:center; width: 100%;">
+                <!-- Auto-loaded -->
+            </div>
+            <button class="back-btn" onclick="goToOptions()">Volver</button>
+        </div>
+
+    </div>
+
+    <!-- PRINT MODAL -->
+    <div id="printModal" class="modal">
+        <div class="modal-content">
+            <div style="font-size:8rem; margin-bottom:2rem;">🖨️</div>
+            <h2 style="font-size:4rem; color:var(--tesla-blue); margin:0; font-weight: 800;">Imprimiendo Ticket...</h2>
+            <p style="font-size:2rem; opacity:0.7; margin-top:1.5rem;">Por favor, retire su turno de la ranura.</p>
+        </div>
+    </div>
+
+    <!-- CONFIG OVERLAY (Hidden) -->
+    <div id="configOverlay"
+        style="position:fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:20000; display:none; justify-content:center; align-items:center; flex-direction:column;">
+        <h2 style="color:var(--tesla-blue); font-size: 2.5rem; margin-bottom: 2rem;">Configuración</h2>
+        <input type="text" id="cfgServerIp" placeholder="IP Servidor (Ej: 192.168.1.50)"
+            style="padding:1.5rem; border:2px solid #ddd; width:450px; margin-bottom:2rem; font-size: 1.5rem; border-radius: 10px;">
+        <button class="key-btn" style="font-size:1.8rem; padding:1.5rem 3rem;" onclick="saveConfig()">Guardar</button>
+        <p style="margin-top:1.5rem; font-size:1.1rem; opacity:0.6; color: #303387; font-weight: bold;">Puerto
+            predeterminado: 5001</p>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        const serverUrl = getBaseUrl();
+        let currentDni = "";
+        let isPriority = false;
+        let selectedOption = "";
+        let finalService = "";
+        let secretSequence = "";
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('kioskClock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        function pressKey(k) {
+            // VERIFICAR CÓDIGO SECRETO (Funciona en táctil y físico)
+            secretSequence += String(k);
+            if (secretSequence.endsWith("55555")) {
+                document.getElementById('configOverlay').style.display = 'flex';
+                secretSequence = "";
+                currentDni = "";
+                updateDniUI();
+                return;
+            }
+            if (secretSequence.length > 10) secretSequence = secretSequence.slice(-10);
+
+            if (currentDni.length < 9) {
+                currentDni += k;
+                updateDniUI();
+            }
+        }
+        function clearDni() { currentDni = ""; updateDniUI(); }
+        function backspace() { currentDni = currentDni.slice(0, -1); updateDniUI(); }
+
+        function handleHiddenInput(el) {
+            // Solo actualizar si el valor del input es diferente al DNI actual
+            // Esto previene duplicación cuando se usa el teclado virtual
+            const newValue = el.value.slice(0, 9);
+            if (newValue !== currentDni) {
+                currentDni = newValue;
+                updateDniUI();
+            }
+        }
+
+        function updateDniUI() {
+            document.getElementById('dniDisplay').innerText = currentDni;
+            document.getElementById('hiddenDniInput').value = currentDni;
+            const btn = document.getElementById('btnDniContinue');
+            if (currentDni.length >= 7) {
+                btn.disabled = false;
+                btn.classList.add('active');
+            } else {
+                btn.disabled = true;
+                btn.classList.remove('active');
+            }
+        }
+
+        function togglePriority() {
+            isPriority = !isPriority;
+            const box = document.querySelector('.prioridad-box');
+            box.style.background = isPriority ? '#ef4444' : '#0ea5e9';
+        }
+
+        async function dniContinue() {
+            const btn = document.getElementById('btnDniContinue');
+            const originalText = btn.innerText;
+
+            // Estado de carga visual
+            btn.disabled = true;
+            btn.innerText = "Buscando...";
+            btn.style.opacity = "0.7";
+
+            // Fallback de seguridad: si en 4 segundos no hay respuesta, pasar al flujo normal
+            const fallback = setTimeout(() => {
+                console.log("Timeout de búsqueda, continuando flujo normal...");
+                document.getElementById('stepDni').style.display = 'none';
+                document.getElementById('stepOptions').style.display = 'flex';
+            }, 4000);
+
+            try {
+                const response = await apiFetch(`/api/appointments/today/${currentDni}`);
+                const data = await response.json();
+                clearTimeout(fallback);
+
+                if (data.found) {
+                    showAppointmentWelcome(data.patient, data.appointment, data.is_today);
+                } else {
+                    document.getElementById('stepDni').style.display = 'none';
+                    document.getElementById('stepOptions').style.display = 'flex';
+                }
+            } catch (error) {
+                console.error('Error checking appointment:', error);
+                clearTimeout(fallback);
+                // On error, continue normal flow
+                document.getElementById('stepDni').style.display = 'none';
+                document.getElementById('stepOptions').style.display = 'flex';
+            } finally {
+                // Restaurar botón por si acaso (aunque la pantalla suele cambiar)
+                btn.disabled = false;
+                btn.innerText = originalText;
+                btn.style.opacity = "1";
+            }
+        }
+
+        async function showAppointmentWelcome(patient, appointment, isToday) {
+            // Hide DNI screen
+            document.getElementById('stepDni').style.display = 'none';
+
+            // Create welcome screen
+            const container = document.querySelector('.main-container');
+
+            // Determinar qué nombre de servicio mostrar
+            const serviceName = appointment.specialty || appointment.service || "Atención General";
+
+            if (isToday) {
+                // PANTALLA DE BIENVENIDA CON BOTÓN DE IMPRIMIR
+                container.innerHTML = `
+                    <div id="stepWelcome" style="animation: fadeIn 0.8s ease; width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <div style="margin-bottom: 1vh;"><span style="font-size: clamp(3rem, 6vh, 4.5rem);">👋</span></div>
+                        <div class="welcome-title" style="margin-bottom: 1vh; font-size: clamp(2.5rem, 6vh, 4rem);">
+                            ¡Hola, ${patient.first_name}!
+                        </div>
+                        <p style="font-size: clamp(1.2rem, 2.5vh, 2rem); color: #64748b; margin-bottom: 2vh; font-weight: 400;">Te estábamos esperando para tu turno de hoy:</p>
+                        
+                        <div style="background: white; border: 4px solid var(--tesla-blue); padding: 3vh 2vw; border-radius: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin: 0 auto 3vh; width: 90%; max-width: 700px;">
+                            <div style="font-size: clamp(1.8rem, 4.5vh, 3.5rem); font-weight: 800; color: #4f46e5; display: flex; align-items: center; justify-content: center; gap: 15px;">
+                                <span>🕒</span> Horario: ${appointment.time} hs
+                            </div>
+                        </div>
+
+                        <button id="btnPrintAppointment" class="tesla-btn" style="max-width:550px; padding: 2vh 2vw !important; font-size: clamp(1.5rem, 3.5vh, 2.5rem) !important; margin-bottom: 2vh;">
+                            CONFIRMAR E IMPRIMIR TICKET
+                        </button>
+                        
+                        <div>
+                            <button class="back-btn" style="position:static; width: auto; padding: 1vh 2vw !important; font-size: 1.1rem !important;" onclick="location.reload()">Cancelar</button>
+                        </div>
+                    </div>
+                `;
+
+                // Agregar el evento al botón
+                document.getElementById('btnPrintAppointment').onclick = () => confirmAndPrintAppointment(appointment, patient);
+
+            } else {
+                const apptDate = new Date(appointment.date + 'T12:00:00');
+                const dateOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+                const formattedDate = apptDate.toLocaleDateString('es-AR', dateOptions);
+
+                container.innerHTML = `
+                    <div id="stepFutureAppt" style="animation: fadeIn 0.8s ease; width: 100%; max-width: 900px;">
+                        <div style="margin-bottom: 2vh;"><span style="font-size: clamp(5rem, 10vh, 8rem);">📅</span></div>
+                        <div class="welcome-title" style="margin-bottom: 2vh;">
+                            ¡Hola, ${patient.first_name}!
+                        </div>
+                        <p style="font-size: clamp(1.5rem, 3vh, 2.5rem); color: #64748b; margin-bottom: 4vh; font-weight: 400;">Tu turno NO es hoy. Está programado para el día:</p>
+                        <div style="background: #f1f5f9; border: 4px dashed #94a3b8; padding: 5vh 3vw; border-radius: 40px; margin: 0 auto 5vh; max-width: 800px;">
+                            <div style="font-size: clamp(2.5rem, 5vh, 4rem); font-weight: 800; color: #1e293b; margin-bottom: 1.5vh; text-transform: capitalize;">${formattedDate}</div>
+                            <div style="font-size: clamp(2rem, 4vh, 3.5rem); color: #4f46e5; font-weight: 800;">A las ${appointment.time} hs</div>
+                        </div>
+                        <button class="tesla-btn" style="max-width:400px;" onclick="location.reload()">Entendido</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function confirmAndPrintAppointment(appointment, patient) {
+            const container = document.querySelector('.main-container');
+            const serviceName = appointment.specialty || appointment.service || "Atención General";
+
+            // MOSTRAR CARGA MIENTRAS SE GENERA EL TICKET
+            container.innerHTML = `
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                    <div class="spinner-small" style="margin-bottom: 3vh;"></div>
+                    <p style="font-size: clamp(1.8rem, 3vh, 3rem); color: #64748b; font-weight: 600;">Generando su número de turno...</p>
+                </div>
+            `;
+
+            try {
+                const serviceId = appointment.service_id || 1;
+                const urgency = isPriority ? 'Preferencial' : 'Normal';
+
+                const response = await apiFetch('/api/tickets/generate', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        service_id: serviceId,
+                        priority: urgency,
+                        unit_id: 1,
+                        metadata: {
+                            dni: currentDni,
+                            full_name: `${patient.first_name} ${patient.last_name}`,
+                            appointment_type: 'CON TURNO',
+                            has_appointment: true,
+                            specialty: appointment.specialty
+                        }
+                    })
+                });
+
+                const ticket = await response.json();
+
+                if (ticket && ticket.code) {
+                    container.innerHTML = `
+                        <div style="padding: 2vh 5%; animation: fadeIn 0.8s ease; width: 100%; max-width: 900px;">
+                            <div style="margin-bottom: 2vh;"><span style="font-size: clamp(5rem, 8vh, 8rem);">✅</span></div>
+                            <div class="welcome-title" style="margin-bottom: 1vh; font-size: clamp(3rem, 5vh, 4.5rem);">
+                                ¡Listo, ${patient.first_name}!
+                            </div>
+                            <p style="font-size: clamp(1.5rem, 2.5vh, 2.2rem); color: #64748b; margin-bottom: 3vh; font-weight: 500;">Tu número de turno es:</p>
+                            
+                            <div style="background: white; border: 8px solid var(--tesla-blue); padding: 5vh 3vw; border-radius: 50px; box-shadow: 0 40px 80px rgba(48, 51, 135, 0.15); margin: 0 auto 4vh; max-width: 700px;">
+                                <div style="font-size: clamp(6rem, 15vh, 12rem); font-weight: 950; color: var(--tesla-blue); line-height: 1; margin-bottom: 1.5vh; letter-spacing: 5px;">
+                                    ${ticket.code}
+                                </div>
+                                <div style="font-size: clamp(2rem, 4vh, 3.5rem); color: #4f46e5; font-weight: 800; text-transform: uppercase;">
+                                    ${serviceName}
+                                </div>
+                            </div>
+
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 1.5rem;">
+                                <div class="spinner-small" style="width: 40px; height: 40px; border-width: 5px;"></div>
+                                <span style="font-size: clamp(1.2rem, 2vh, 2rem); color: #94a3b8; font-weight: 600;">Imprimiendo comprobante...</span>
+                            </div>
+                        </div>
+                    `;
+
+                    printTicket(ticket);
+                    setTimeout(() => { location.reload(); }, 8000);
+                }
+            } catch (e) {
+                alert("Error al generar turno automático");
+                location.reload();
+            }
+        }
+
+        function goToDni() {
+            document.getElementById('stepDni').style.display = 'flex';
+            document.getElementById('stepOptions').style.display = 'none';
+        }
+
+        function selectOption(opt) {
+            selectedOption = opt;
+            document.getElementById('stepOptions').style.display = 'none';
+            document.getElementById('stepServices').style.display = 'flex';
+            loadServicesUI();
+        }
+
+        function goToOptions() {
+            document.getElementById('stepOptions').style.display = 'flex';
+            document.getElementById('stepServices').style.display = 'none';
+        }
+
+        async function loadServicesUI() {
+            const grid = document.getElementById('serviceGrid');
+            grid.innerHTML = '<div class="spinner-small"></div><p style="margin-top: 2rem; font-size: 1.5rem;">Cargando servicios...</p>';
+
+            try {
+                const res = await apiFetch('/api/services');
+                const services = await res.json();
+                grid.innerHTML = '';
+
+                // MOSTRAR TODOS LOS SERVICIOS (Eliminado filtro de Recepción)
+                const filteredServices = services; // services.filter(s => s.name === 'Recepción');
+
+                if (filteredServices.length === 0) {
+                    grid.innerHTML = '<p style="color:#64748b; font-size:2rem; font-weight: 600;">Servicio de "Recepción" no encontrado.<br><small>Por favor, créelo en el Panel de Control.</small></p>';
+                    return;
+                }
+
+                filteredServices.forEach(s => {
+                    const btn = document.createElement('button');
+                    btn.className = 'tesla-btn';
+                    btn.innerText = s.name;
+                    btn.onclick = () => generateTicket(s.name);
+                    grid.appendChild(btn);
+                });
+            } catch (e) {
+                console.error('Error al cargar servicios:', e);
+                grid.innerHTML = `
+                    <div style="background:#fff1f2; border:4px solid #fecaca; padding:4vh 3vw; border-radius:30px; color:#be123c; width: 100%; max-width: 600px;">
+                        <p style="font-size:2.5rem; font-weight:900; margin-bottom:1.5vh;">⚠️ ERROR DE CONEXIÓN</p>
+                        <p style="font-size:1.5rem; margin-bottom:1.5vh; opacity: 0.9;">${e.message}</p>
+                        <p style="font-size:1.1rem; margin-bottom:3vh; opacity: 0.6;">Intentando conectar a:<br><b>${getBaseUrl()}</b></p>
+                        <button class="tesla-btn" style="font-size:1.8rem !important; padding:1.5rem !important; background: #be123c !important;" onclick="location.reload()">Reintentar</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function generateTicket(serviceName) {
+            document.getElementById('printModal').style.display = 'flex';
+            try {
+                // Si el paciente marcó prioridad, usamos 'Preferencial', sino 'Normal'
+                const urgency = isPriority ? 'Preferencial' : 'Normal';
+
+                const res = await apiFetch('/api/tickets/generate', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        service: serviceName,
+                        priority: urgency,
+                        metadata: { dni: currentDni, tipo: selectedOption }
+                    })
+                });
+                const data = await res.json();
+                printTicket(data);
+
+                setTimeout(() => {
+                    location.reload(); // Reinicia el flujo
+                }, 4000);
+            } catch (e) {
+                alert("Error: " + e.message);
+                document.getElementById('printModal').style.display = 'none';
+            }
+        }
+
+        async function saveConfig() {
+            try {
+                const ip = document.getElementById('cfgServerIp').value.trim();
+                console.log("Guardando IP:", ip);
+                localStorage.setItem('sga_server_ip', ip);
+
+                // Intento de guardado en Python (Android/PC Nativo)
+                if (window.pywebview && window.pywebview.api) {
+                    try {
+                        await window.pywebview.api.save_ip(ip);
+                    } catch (e) { console.error("Error guardando en Python:", e); }
+                }
+
+                // Forzar recarga inmediata para aplicar cambios
+                window.location.href = window.location.pathname + "?reload=" + Date.now();
+            } catch (err) {
+                console.error("Error en saveConfig:", err);
+                alert("Error al guardar la configuración localmente.");
+            }
+        }
+
+        // Soporte para teclado físico / Escáner
+        window.addEventListener('keydown', (e) => {
+            // Tecla 'C' para técnicos
+            if (e.key.toLowerCase() === 'c' && e.target.tagName !== 'INPUT') {
+                document.getElementById('configOverlay').style.display = 'flex';
+            }
+
+            // Lógica normal del Kiosco (Ingreso de DNI)
+            if (document.getElementById('stepDni').style.display !== 'none') {
+                // Si es número, pressKey ya se encarga del secretSequence
+                if (e.key >= '0' && e.key <= '9') pressKey(e.key);
+                if (e.key === 'Backspace') backspace();
+                if (e.key === 'Enter' && currentDni.length >= 7) dniContinue();
+                if (e.key === 'Escape') clearDni();
+            } else {
+                // Si no estamos en la pantalla de DNI, verificamos el secreto aquí igualmente para el teclado físico
+                if (e.key >= '0' && e.key <= '9') {
+                    secretSequence += e.key;
+                    if (secretSequence.endsWith("55555")) {
+                        document.getElementById('configOverlay').style.display = 'flex';
+                        secretSequence = "";
+                    }
+                }
+            }
+        });
+
+        async function init() {
+            const savedIp = await syncServerIp();
+
+            if (savedIp) {
+                document.getElementById('cfgServerIp').value = savedIp;
+            }
+
+            if (!savedIp || savedIp === "undefined" || savedIp === "null") {
+                document.getElementById('configOverlay').style.display = 'flex';
+            }
+            try {
+                await applyBranding();
+            } catch (e) {
+                console.warn("Fallo de conexión en Kiosco, mostrando configuración.");
+                document.getElementById('configOverlay').style.display = 'flex';
+            }
+        }
+
+        if (window.pywebview) {
+            init();
+        } else {
+            window.addEventListener('pywebviewready', init);
+            setTimeout(() => { if (!window.pywebview) init(); }, 1000);
+        }
+    </script>
+    <img src="logo_spina.png"
+        style="position:fixed; bottom:20px; right:20px; height:60px; opacity:0.3; pointer-events:none; z-index:9999;"
+        alt="Logo Corner">
+</body>
+
+</html>

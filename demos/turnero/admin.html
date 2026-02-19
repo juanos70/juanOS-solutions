@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Configuración - Centro de ojos SPINA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <style>
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #333;
+            padding-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: 0.3s;
+            border-radius: 4px;
+        }
+
+        .tab.active {
+            opacity: 1;
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 0.8rem;
+            border-bottom: 1px solid #333;
+        }
+
+        th {
+            color: var(--accent-secondary);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+
+        input,
+        select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #444;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-right: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            font-size: 0.8rem;
+            border-radius: 4px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .stat-val {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--accent-secondary);
+        }
+
+        .stat-label {
+            text-transform: uppercase;
+            opacity: 0.6;
+            letter-spacing: 1px;
+        }
+
+        .service-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body style="padding-top: 40px;">
+    <!-- CUSTOM PREMIUM TITLE BAR (Removes Python Icon) -->
+    <div
+        style="position:fixed; top:0; left:0; width:100%; height:40px; background:#1a1c4d; display:flex; justify-content:space-between; align-items:center; padding: 0 20px; z-index:20000; -webkit-app-region: drag; color:white; font-family: 'Outfit', sans-serif;">
+        <div style="display:flex; align-items:center; gap:12px; margin-left:15px;">
+            <img src="logo_spina.png" style="height:20px;">
+            <span style="font-size:12px; font-weight:600; letter-spacing:1px; opacity:0.8;">CENTRO DE OJOS SPINA</span>
+        </div>
+        <div style="display:flex; height:100%;">
+            <div onclick="window.minimize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">_</div>
+            <div onclick="window.toggle_maximize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">⬜</div>
+            <div onclick="window.close()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer; background:#c42b1c;"
+                class="title-btn-close">×</div>
+        </div>
+    </div>
+    <style>
+        .title-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .title-btn-close:hover {
+            background: #e81123 !important;
+        }
+
+        body {
+            margin: 0;
+        }
+    </style>
+    <script>
+        window.close = () => { window.pywebview.api.close(); }
+        window.minimize = () => { window.pywebview.api.minimize(); }
+        window.toggle_maximize = () => { window.pywebview.api.toggle_maximize(); }
+    </script>
+    <div class="container">
+        <header
+            style="display:flex; align-items:center; gap:1.5rem; margin-bottom: 2rem; border-bottom: 1px solid #333; padding-bottom: 1rem;">
+            <img src="logo_spina.png" alt="Logo Spina" style="height:60px;">
+            <h1 style="margin:0; font-weight: 300; text-transform: uppercase; letter-spacing: 2px;">Panel de Control
+                Profesional</h1>
+            <div id="serverIpBadge"
+                style="margin-left:auto; background: #1a1c4d; border: 1px solid #303387; color: white; padding: 6px 15px; border-radius: 8px; font-size: 0.85rem; font-weight: 600;">
+                IP DEL SERVIDOR: <span id="displayIp" style="color: #60a5fa;">Cargando...</span>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="tab('units')">Unidades</div>
+            <div class="tab" onclick="tab('services')">Especialidades</div>
+            <div class="tab" onclick="tab('counters')">Recepciones</div>
+            <div class="tab" onclick="tab('consultorios')">Consultorios</div>
+            <div class="tab" onclick="tab('videos')">Videos / TV</div>
+            <div class="tab" onclick="tab('branding')">Marca y TV</div>
+            <div class="tab" onclick="tab('stats')">Estadísticas</div>
+        </div>
+
+        <!-- UNIDADES -->
+        <div id="units" class="tab-content active">
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3>Agregar Unidad</h3>
+                <input id="uName" placeholder="Nombre (Ej: Sede Central)">
+                <input id="uCode" placeholder="Código (Ej: SC)">
+                <button class="btn-primary" onclick="addUnit()">Agregar</button>
+            </div>
+            <table id="unitTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Código</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- SERVICIOS -->
+        <div id="services" class="tab-content">
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3>Agregar Servicio</h3>
+                <input id="sName" placeholder="Nombre">
+                <input id="sPrefix" placeholder="Prefijo (A, B...)">
+                <button class="btn-primary" onclick="addService()">Agregar</button>
+            </div>
+            <table id="serviceTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Prefijo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- RECEPCIONES -->
+        <div id="counters" class="tab-content">
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3>Crear Nueva Mesa de Entrada (Recepción / Admisión)</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top:1rem;">
+                    <div>
+                        <label>Nombre de la Recepción</label>
+                        <input id="cName" placeholder="Ej: Recepción Principal" style="width:100%; margin-top:0.5rem;">
+
+                        <label style="display:block; margin-top:1rem;">Unidad</label>
+                        <select id="cUnit" style="width:100%; margin-top:0.5rem;"></select>
+                    </div>
+                    <div>
+                        <label>Servicios que Atiende</label>
+                        <div id="cServices"
+                            style="margin-top:0.5rem; max-height: 150px; overflow-y: auto; background:rgba(0,0,0,0.2); padding:1rem; border-radius:4px;">
+                            <!-- Checkboxes load here -->
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-primary" style="margin-top:1rem; width:100%;" onclick="addCounter('reception')">Crear
+                    Recepción</button>
+            </div>
+            <table id="counterTable">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Unidad</th>
+                        <th>Servicios</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- CONSULTORIOS -->
+        <div id="consultorios" class="tab-content">
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3>Crear Nuevo Consultorio Médico (Especialistas)</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top:1rem;">
+                    <div>
+                        <label>Nombre del Consultorio</label>
+                        <input id="consName" placeholder="Ej: Consultorio 1" style="width:100%; margin-top:0.5rem;">
+
+                        <label style="display:block; margin-top:1rem;">Unidad</label>
+                        <select id="consUnit" style="width:100%; margin-top:0.5rem;"></select>
+                    </div>
+                    <div>
+                        <label>Servicios de Respaldo (Si no hay derivados)</label>
+                        <div id="consServices"
+                            style="margin-top:0.5rem; max-height: 150px; overflow-y: auto; background:rgba(0,0,0,0.2); padding:1rem; border-radius:4px;">
+                            <!-- Checkboxes load here -->
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-primary" style="margin-top:1rem; width:100%;"
+                    onclick="addCounter('consultation')">Crear Consultorio</button>
+            </div>
+            <table id="consultorioTable">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Unidad</th>
+                        <th>Servicios</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- VIDEOS -->
+        <div id="videos" class="tab-content">
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3>Lista de Reproducción (URL YouTube o MP4)</h3>
+                <div style="display:flex; gap:1rem; margin-top:1rem;">
+                    <input id="vUrl" style="flex:1;" placeholder="https://www.youtube.com/watch?v=...">
+                    <button class="btn-primary" onclick="addVideo()">Agregar</button>
+                </div>
+                <div id="videoList" style="margin-top:1.5rem;"></div>
+                <button class="btn-primary" style="margin-top:1rem; width:100%;" onclick="saveVideos()">💾 Guardar
+                    Playlist</button>
+            </div>
+        </div>
+
+        <!-- BRANDING Y MARQUESINA -->
+        <div id="branding" class="tab-content">
+            <div class="glass-card" style="padding: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                <div>
+                    <h3>Configuración de Identidad</h3>
+                    <label style="display:block; margin-top:1rem;">Nombre del Sistema</label>
+                    <input id="cfg_system_name" style="width:100%; margin-bottom:1rem;">
+
+                    <label style="display:block;">Etiqueta de Atención (Ej: Box, Consultorio, Puesto)</label>
+                    <input id="cfg_counter_label" style="width:100%; margin-bottom:1rem;">
+
+                    <label style="display:block;">Color Principal</label>
+                    <input type="color" id="cfg_primary_color" style="width:100%; height:50px; margin-bottom:1rem;">
+
+                    <label style="display:block;">URL del Logo (Opcional)</label>
+                    <input id="cfg_logo_url" style="width:100%;" placeholder="https://miweb.com/logo.png">
+                </div>
+                <div>
+                    <h3>Marquesina de TV (Texto Corredizo)</h3>
+                    <textarea id="cfg_marquee_text"
+                        style="width:100%; height:150px; background:rgba(0,0,0,0.3); border:1px solid #444; color:white; padding:1rem; border-radius:8px;"></textarea>
+                    <button class="btn-primary" style="margin-top:2rem; width:100%; padding:1rem;"
+                        onclick="saveBranding()">💾 Aplicar Cambios Globales</button>
+
+                    <div style="margin-top: 2rem; border-top: 1px solid #444; padding-top: 1rem;">
+                        <h3>Mantenimiento</h3>
+                        <button class="btn-primary" style="width:100%; background: #10b981; margin-top: 1rem;"
+                            onclick="window.open('/api/system/backup')">📥 Descargar Backup de Base de Datos</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ESTADISTICAS -->
+        <div id="stats" class="tab-content">
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                <div class="stat-card">
+                    <div class="stat-val" id="st_total">0</div>
+                    <div class="stat-label">Total Tickets</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-val" id="st_wait">0</div>
+                    <div class="stat-label">Espera Promedio (min)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-val" id="st_serv">0</div>
+                    <div class="stat-label">Servicios Activos</div>
+                </div>
+            </div>
+            <div class="glass-card" style="margin-top:2rem; padding:1.5rem;">
+                <h3>Tickets por Servicio</h3>
+                <div id="serviceStats" style="margin-top:1rem;"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function tab(id) {
+            document.querySelectorAll('.tab, .tab-content').forEach(el => el.classList.remove('active'));
+            const activeTab = document.querySelector(`.tab[onclick="tab('${id}')"]`);
+            if (activeTab) activeTab.classList.add('active');
+            document.getElementById(id).classList.add('active');
+
+            if (id === 'branding') loadBranding();
+            if (id === 'counters' || id === 'consultorios') loadCounters();
+        }
+
+        let currentVideos = [];
+
+        async function loadUnits() {
+            // Mostrar IP en el título para ayudar al usuario
+            const currentIp = window.location.hostname;
+            document.querySelector('h1').innerText = `PANEL DE CONTROL (${currentIp})`;
+
+            const res = await fetch('/api/units');
+            const data = await res.json();
+            const tbody = document.querySelector('#unitTable tbody');
+            tbody.innerHTML = data.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.name}</td>
+                    <td>${u.code}</td>
+                    <td>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.7rem;" onclick="editUnit(${u.id}, '${u.name}', '${u.code}')">Editar</button>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.7rem; background:#ef4444;" onclick="deleteUnit(${u.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const sel = document.getElementById('cUnit');
+            if (sel) sel.innerHTML = data.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+            const selCons = document.getElementById('consUnit');
+            if (selCons) selCons.innerHTML = data.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+        }
+
+        async function editUnit(id, currentName, currentCode) {
+            const name = prompt("Nuevo nombre de la unidad:", currentName);
+            const code = prompt("Nuevo código:", currentCode);
+            if (!name || !code) return;
+
+            await fetch(`/api/units/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, code })
+            });
+            loadUnits();
+        }
+
+        async function deleteUnit(id) {
+            if (!confirm("¿Seguro que desea eliminar esta unidad?")) return;
+            const res = await fetch(`/api/units/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+                loadUnits();
+            } else {
+                alert(data.error || "Error al eliminar la unidad");
+            }
+        }
+
+        async function loadServices() {
+            const res = await fetch('/api/services');
+            const data = await res.json();
+            const tbody = document.querySelector('#serviceTable tbody');
+            tbody.innerHTML = data.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>${s.prefix}</td>
+                    <td>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.7rem;" onclick="editService(${s.id}, '${s.name}', '${s.prefix}')">Editar</button>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.7rem; background:#ef4444;" onclick="deleteService(${s.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const cSvc = document.getElementById('cServices');
+            if (cSvc) {
+                cSvc.innerHTML = data.map(s => `
+                    <label class="service-checkbox">
+                        <input type="checkbox" name="svc" value="${s.id}"> ${s.name}
+                    </label>
+                `).join('');
+            }
+            const consSvc = document.getElementById('consServices');
+            if (consSvc) {
+                consSvc.innerHTML = data.map(s => `
+                    <label class="service-checkbox">
+                        <input type="checkbox" name="cons_svc" value="${s.id}"> ${s.name}
+                    </label>
+                `).join('');
+            }
+        }
+
+        async function editService(id, currentName, currentPrefix) {
+            const name = prompt("Nuevo nombre del servicio:", currentName);
+            const prefix = prompt("Nuevo prefijo (ej: A, B):", currentPrefix);
+            if (!name || !prefix) return;
+
+            await fetch(`/api/services/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, prefix })
+            });
+            loadServices();
+        }
+
+        async function deleteService(id) {
+            if (!confirm("¿Seguro que desea eliminar este servicio? Los tickets existentes podrían dar error.")) return;
+            await fetch(`/api/services/${id}`, { method: 'DELETE' });
+            loadServices();
+        }
+
+        async function loadCounters() {
+            const res = await fetch('/api/counters');
+            const data = await res.json();
+
+            // Render Recepciones
+            const tbody = document.querySelector('#counterTable tbody');
+            const receptions = data.filter(c => c.type === 'reception');
+            tbody.innerHTML = receptions.map(c => `
+                <tr>
+                    <td>${c.name}</td>
+                    <td>${c.unit_name || 'Atención Central'}</td>
+                    <td>${c.services ? c.services.join(', ') : ''}</td>
+                    <td>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.7rem; background:#ef4444;" onclick="deleteCounter(${c.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Render Consultorios
+            const tbodyCons = document.querySelector('#consultorioTable tbody');
+            const consultorios = data.filter(c => c.type === 'consultation');
+            tbodyCons.innerHTML = consultorios.map(c => `
+                <tr>
+                    <td>${c.name}</td>
+                    <td>${c.unit_name || 'Atención Central'}</td>
+                    <td>${c.services ? c.services.join(', ') : ''}</td>
+                    <td>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.7rem; background:#ef4444;" onclick="deleteCounter(${c.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function deleteCounter(id) {
+            if (!confirm("¿Eliminar este puesto?")) return;
+            await fetch(`/api/counters/${id}`, { method: 'DELETE' });
+            loadCounters();
+        }
+
+        async function addCounter(type) {
+            let name, unitId, serviceIds;
+
+            if (type === 'reception') {
+                name = document.getElementById('cName').value;
+                unitId = document.getElementById('cUnit').value;
+                serviceIds = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(cb => parseInt(cb.value));
+            } else {
+                name = document.getElementById('consName').value;
+                unitId = document.getElementById('consUnit').value;
+                serviceIds = Array.from(document.querySelectorAll('input[name="cons_svc"]:checked')).map(cb => parseInt(cb.value));
+            }
+
+            if (!name) return alert("Ingrese un nombre");
+
+            const res = await fetch('/api/counters', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, unit_id: unitId, service_ids: serviceIds, type: type })
+            });
+            if ((await res.json()).success) {
+                if (type === 'reception') document.getElementById('cName').value = '';
+                else document.getElementById('consName').value = '';
+                loadCounters();
+            }
+        }
+
+        async function loadBranding() {
+            const res = await fetch('/api/config/full');
+            const data = await res.json();
+            for (let key in data) {
+                const el = document.getElementById('cfg_' + key);
+                if (el) el.value = data[key];
+            }
+        }
+
+        async function saveBranding() {
+            const keys = ['system_name', 'counter_label', 'primary_color', 'logo_url', 'marquee_text'];
+            const data = {};
+            keys.forEach(k => data[k] = document.getElementById('cfg_' + k).value);
+
+            await fetch('/api/config/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            alert("Configuración actualizada correctamente.");
+        }
+
+        async function loadStats() {
+            const res = await fetch('/api/stats');
+            const data = await res.json();
+            document.getElementById('st_total').innerText = data.total_tickets;
+            document.getElementById('st_wait').innerText = data.avg_wait_mins;
+
+            const sGrid = document.getElementById('serviceStats');
+            sGrid.innerHTML = '';
+            for (let s in data.by_service) {
+                sGrid.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; padding:0.8rem; border-bottom:1px solid #333;">
+                        <span>${s}</span>
+                        <span style="font-weight:bold; color:var(--accent-secondary);">${data.by_service[s]} tickets</span>
+                    </div>`;
+            }
+        }
+
+        async function loadVideos() {
+            const res = await fetch('/api/config/videos');
+            currentVideos = await res.json();
+            renderVideos();
+        }
+
+        function renderVideos() {
+            const list = document.getElementById('videoList');
+            list.innerHTML = currentVideos.map((v, i) => `
+                <div style="background:rgba(255,255,255,0.05); padding:0.5rem 1rem; margin-bottom:0.5rem; display:flex; justify-content:space-between; align-items:center; border-radius:4px;">
+                    <span style="font-size:0.9rem; opacity:0.8;">${v}</span>
+                    <button class="btn-primary" style="background:#ef4444;" onclick="removeVideo(${i})">Eliminar</button>
+                </div>
+            `).join('');
+        }
+
+        function addVideo() {
+            const url = document.getElementById('vUrl').value.trim();
+            if (url) { currentVideos.push(url); document.getElementById('vUrl').value = ''; renderVideos(); }
+        }
+
+        function removeVideo(i) { currentVideos.splice(i, 1); renderVideos(); }
+
+        async function saveVideos() {
+            await fetch('/api/config/videos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(currentVideos)
+            });
+            alert("Lista de reproducción guardada");
+        }
+
+        async function addUnit() {
+            const res = await fetch('/api/units', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: document.getElementById('uName').value, code: document.getElementById('uCode').value })
+            });
+            if ((await res.json()).success) loadUnits();
+        }
+
+        async function addService() {
+            const res = await fetch('/api/services', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: document.getElementById('sName').value, prefix: document.getElementById('sPrefix').value })
+            });
+            if ((await res.json()).success) loadServices();
+        }
+
+        async function loadServerIp() {
+            try {
+                const res = await fetch('/api/system/ip');
+                const data = await res.json();
+                document.getElementById('displayIp').innerText = data.ip;
+            } catch (e) {
+                document.getElementById('displayIp').innerText = "Desconectado";
+            }
+        }
+
+        loadUnits();
+        loadServices();
+        loadVideos();
+        loadServerIp();
+    </script>
+    <img src="logo_spina.png"
+        style="position:fixed; bottom:20px; right:20px; height:50px; opacity:0.25; pointer-events:none; z-index:9999;"
+        alt="Watermark">
+</body>
+
+</html>

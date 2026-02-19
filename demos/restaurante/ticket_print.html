@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Ticket #{{ order.id }}</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            width: 80mm;
+            /* Ancho típico de impresora térmica */
+            margin: 0 auto;
+            color: black;
+            background: white;
+            font-size: 14px;
+        }
+
+        .header,
+        .footer {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .divider {
+            border-top: 1px dashed black;
+            margin: 10px 0;
+        }
+
+        table {
+            width: 100%;
+        }
+
+        td {
+            padding: 4px 0;
+        }
+
+        .qty {
+            width: 15%;
+            text-align: center;
+        }
+
+        .item {
+            width: 65%;
+        }
+
+        .price {
+            width: 20%;
+            text-align: right;
+        }
+
+        .total {
+            font-size: 18px;
+            font-weight: bold;
+            text-align: right;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body onload="window.print(); window.onafterprint = function(){ window.close(); }">
+
+    <div class="header">
+        <h2>JUANOS GOURMET</h2>
+        <p>Ticket de Venta</p>
+        <p>{{ now.strftime('%d/%m/%Y %H:%M') }}</p>
+        <p>Orden #{{ order.id }}</p>
+        <p>Mesa: {{ order.table_number }}</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <table>
+        <thead>
+            <tr>
+                <th align="center">Cant</th>
+                <th align="left">Prod</th>
+                <th align="right">Subt</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td class="qty">{{ item.quantity }}</td>
+                <td class="item">{{ item.title }}</td>
+                <td class="price">${{ item.price * item.quantity }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="total">
+        TOTAL: ${{ "%.2f"|format(order.total) }}
+    </div>
+
+    <div class="footer">
+        <p>¡Gracias por su visita!</p>
+        <p>www.juanosgourmet.com</p>
+    </div>
+
+</body>
+
+</html>

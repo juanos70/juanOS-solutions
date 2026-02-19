@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control | JUANOS Gourmet PRO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="/static/js/socket.io.min.js"></script>
+    <style>
+        :root {
+            --primary: #ff6b35;
+            --bg: #0f0f0f;
+            --card: #1a1a1a;
+            --text: #fff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        .header {
+            background: rgba(26, 26, 26, 0.95);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            padding: 8px 15px;
+            background: transparent;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            height: calc(100vh - 70px);
+        }
+
+        .sidebar {
+            background: #111;
+            border-right: 1px solid #333;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .main-content {
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chat-area {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #151515;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: #111;
+            border-top: 1px solid #333;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #222;
+            color: white;
+            outline: none;
+        }
+
+        .send-btn {
+            padding: 10px 20px;
+            background: var(--primary);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .order-card {
+            background: #222;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        .order-card:hover {
+            border-color: #555;
+        }
+
+        .order-card.selected {
+            border-color: var(--primary);
+            background: rgba(255, 107, 53, 0.1);
+        }
+
+        .unread-dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 12px;
+            height: 12px;
+            background: #FF9500;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 149, 0, 0.5);
+            z-index: 10;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        .message.mine {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+        }
+
+        .message.others {
+            align-self: flex-start;
+            background: #333;
+            color: white;
+        }
+
+        .msg-info {
+            font-size: 0.7rem;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        .table-box {
+            height: 120px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: 0.2s;
+        }
+
+        .table-box:hover {
+            transform: scale(1.05);
+        }
+
+        #notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            z-index: 9999;
+            display: none;
+            animation: slideIn 0.3s forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+            }
+
+            to {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2 style="font-weight:700;">JUANOS <span style="color:var(--primary);">PRO</span></h2>
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="switchView('orders')">📋 Pedidos</button>
+            <button class="nav-btn" onclick="switchView('map')">🗺️ Mapa</button>
+            <button class="nav-btn" onclick="switchView('staff')">👥 Equipo</button>
+            <button class="nav-btn" onclick="switchView('clients')">💬 Clientes</button>
+        </div>
+        <div style="font-size:0.9rem; color:#888;">{{ session['user_name'] }} | <a href="/logout"
+                style="color:#ff4b2b; text-decoration:none;">Salir</a></div>
+    </div>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar-container">
+            <!-- Dinámico según vista -->
+        </div>
+
+        <!-- Main -->
+        <div class="main-content" id="main-view">
+            <div class="chat-area" id="active-chat-container">
+                <div
+                    style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#555;">
+                    <h3>Selecciona un elemento para empezar</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+
+    <script>
+        const socket = io();
+        let currentView = 'orders';
+        let activeId = null; // Mesa o Pedido seleccionado
+        let currentStaffTarget = 'all'; // all, waiter, kitchen
+        let orders = [];
+        let clientChats = [];
+        let staffMembers = [];
+        let unreadStaff = { all: 0, waiter: 0, kitchen: 0 };
+        let activeStaffId = null; // Para chats individuales
+
+        // Sonidos
+        const sfxNormal = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+        const sfxAlarm = new Audio('https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3');
+
+        function showUI(msg, isAlarm = false) {
+            const toast = document.getElementById('notification');
+            toast.innerText = msg;
+            toast.style.background = isAlarm ? '#ff3b30' : '#00d084';
+            toast.style.display = 'block';
+            if (isAlarm) sfxAlarm.play(); else sfxNormal.play();
+            setTimeout(() => toast.style.display = 'none', 4000);
+        }
+
+        function switchView(view) {
+            currentView = view;
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            // Usar name/ID o texto para encontrar el boton
+            const btns = Array.from(document.querySelectorAll('.nav-btn'));
+            btns.forEach(b => {
+                if (view === 'orders' && b.innerText.includes('Pedidos')) b.classList.add('active');
+                if (view === 'map' && b.innerText.includes('Mapa')) b.classList.add('active');
+                if (view === 'staff' && b.innerText.includes('Equipo')) b.classList.add('active');
+                if (view === 'clients' && b.innerText.includes('Clientes')) b.classList.add('active');
+            });
+
+            renderSidebar();
+            document.getElementById('active-chat-container').innerHTML = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#555;"><h3>Cargando...</h3></div>`;
+
+            if (view === 'map') renderMap();
+            if (view === 'orders') loadOrders();
+            if (view === 'clients') loadClients();
+            if (view === 'staff') selectStaffChannel('all');
+        }
+
+        // --- CARGA DE DATOS ---
+        async function loadOrders() {
+            const r = await fetch('/api/orders');
+            orders = await r.json();
+            if (currentView === 'orders') renderSidebar();
+            if (currentView === 'map') renderMap();
+        }
+
+        async function loadClients() {
+            const r = await fetch('/api/client_chats');
+            clientChats = await r.json();
+            if (currentView === 'clients') renderSidebar();
+            if (currentView === 'map') renderMap();
+        }
+
+        async function loadStaffMembers() {
+            const r = await fetch('/api/staff');
+            staffMembers = await r.json();
+            if (currentView === 'staff') renderSidebar();
+        }
+
+        // --- SIDEBARS ---
+        function renderSidebar() {
+            const container = document.getElementById('sidebar-container');
+            container.innerHTML = '';
+
+            if (currentView === 'orders') {
+                container.innerHTML = '<h3>Activos</h3><br>';
+                orders.forEach(o => {
+                    const card = document.createElement('div');
+                    card.className = `order-card ${activeId == o.id ? 'selected' : ''}`;
+                    card.innerHTML = `<strong>${o.table_number}</strong><br><small>$${o.total} - ${o.status}</small>`;
+                    card.onclick = () => selectOrder(o.id);
+                    container.appendChild(card);
+                });
+            } else if (currentView === 'staff') {
+                container.innerHTML = `
+                    <h3>Canales</h3><br>
+                    <div class="order-card ${currentStaffTarget === 'all' && !activeStaffId ? 'selected' : ''}" onclick="selectStaffChannel('all')">
+                        💬 General ${unreadStaff.all > 0 ? '<div class="unread-dot"></div>' : ''}
+                    </div>
+                    <div class="order-card ${currentStaffTarget === 'waiter' && !activeStaffId ? 'selected' : ''}" onclick="selectStaffChannel('waiter')">
+                        👔 Todos los Mozos ${unreadStaff.waiter > 0 ? '<div class="unread-dot"></div>' : ''}
+                    </div>
+                    <div class="order-card ${currentStaffTarget === 'kitchen' && !activeStaffId ? 'selected' : ''}" onclick="selectStaffChannel('kitchen')">
+                        👨‍🍳 Toda la Cocina ${unreadStaff.kitchen > 0 ? '<div class="unread-dot"></div>' : ''}
+                    </div>
+                    <br><h3>Personal</h3><br>
+                `;
+                staffMembers.forEach(s => {
+                    if (s.username === 'admin') return;
+                    const card = document.createElement('div');
+                    card.className = `order-card ${activeStaffId == s.id ? 'selected' : ''}`;
+                    card.innerHTML = `👤 ${s.name} <small>(${s.role})</small>`;
+                    card.onclick = () => selectStaffIndividual(s);
+                    container.appendChild(card);
+                });
+            } else if (currentView === 'clients') {
+                container.innerHTML = '<h3>Chats Vivos</h3><br>';
+                clientChats.forEach(c => {
+                    const card = document.createElement('div');
+                    card.className = `order-card ${activeId === c.table_name ? 'selected' : ''}`;
+                    card.innerHTML = `<strong>${c.table_name}</strong><br><small>${c.last_message || 'Conectado'}</small>`;
+                    card.onclick = () => selectClient(c.table_name);
+                    container.appendChild(card);
+                });
+            }
+        }
+
+        // --- CHATS LOGIC ---
+        async function selectClient(tableName) {
+            activeId = tableName;
+            renderSidebar();
+            const main = document.getElementById('active-chat-container');
+            main.innerHTML = `
+                <div class="chat-area">
+                    <div style="padding:15px; border-bottom:1px solid #333;"><strong>Mesa: ${tableName}</strong></div>
+                    <div class="messages-container" id="chat-msgs"></div>
+                    <div class="input-area">
+                        <input type="text" id="chat-in" placeholder="Responder..." onkeypress="if(event.key==='Enter') sendClientReply()">
+                        <button class="send-btn" onclick="sendClientReply()">Enviar</button>
+                    </div>
+                </div>
+            `;
+            const r = await fetch(`/api/client_messages/${encodeURIComponent(tableName)}`);
+            const msgs = await r.json();
+            const msgBox = document.getElementById('chat-msgs');
+            msgBox.innerHTML = msgs.map(m => `
+                <div class="message ${m.sender_role === 'manager' ? 'mine' : 'others'}">
+                    <div class="msg-info">${m.sender_name}</div>
+                    ${m.message}
+                </div>
+            `).join('');
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        function sendClientReply() {
+            const input = document.getElementById('chat-in');
+            const msg = input.value.trim();
+            if (!msg) return;
+            fetch('/api/chat/reply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_name: activeId, message: msg })
+            }).then(() => { input.value = ''; selectClient(activeId); });
+        }
+
+        function updateNavAlerts() {
+            const hasStaffUnread = unreadStaff.all > 0 || unreadStaff.waiter > 0 || unreadStaff.kitchen > 0;
+            const staffBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.innerText.includes('Equipo'));
+            if (staffBtn) {
+                const existing = staffBtn.querySelector('.unread-dot');
+                if (hasStaffUnread && !existing) {
+                    const dot = document.createElement('div');
+                    dot.className = 'unread-dot';
+                    staffBtn.appendChild(dot);
+                } else if (!hasStaffUnread && existing) {
+                    existing.remove();
+                }
+            }
+        }
+
+        async function selectStaffChannel(target) {
+            currentStaffTarget = target;
+            activeId = target;
+            activeStaffId = null;
+            unreadStaff[target] = 0; // Reset unread al entrar
+            renderSidebar();
+            updateNavAlerts(); // Actualizar botón superior
+            const main = document.getElementById('active-chat-container');
+            main.innerHTML = `
+                <div class="chat-area">
+                    <div style="padding:15px; border-bottom:1px solid #333;"><strong>Canal: ${target.toUpperCase()}</strong></div>
+                    <div class="messages-container" id="staff-msgs"></div>
+                    <div class="input-area">
+                        <input type="text" id="staff-in" placeholder="Escribir al equipo..." onkeypress="if(event.key==='Enter') sendStaffMsg()">
+                        <button class="send-btn" onclick="sendStaffMsg()">Enviar</button>
+                    </div>
+                </div>
+            `;
+            const r = await fetch(`/api/staff_messages?role=manager&target=${target}`);
+            const msgs = await r.json();
+            const msgBox = document.getElementById('staff-msgs');
+            msgBox.innerHTML = msgs.map(m => `
+                <div class="message ${m.sender_role === 'manager' ? 'mine' : 'others'}">
+                    <div class="msg-info">${m.sender_name} (${m.sender_role})</div>
+                    ${m.message}
+                </div>
+            `).join('');
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        async function selectStaffIndividual(staff) {
+            activeStaffId = staff.id;
+            activeId = staff.id;
+            currentStaffTarget = null;
+            renderSidebar();
+            const main = document.getElementById('active-chat-container');
+            main.innerHTML = `
+                <div class="chat-area">
+                    <div style="padding:15px; border-bottom:1px solid #333;"><strong>Chat Privado: ${staff.name}</strong></div>
+                    <div class="messages-container" id="staff-msgs"></div>
+                    <div class="input-area">
+                        <input type="text" id="staff-in" placeholder="Mensaje privado para ${staff.name}..." onkeypress="if(event.key==='Enter') sendStaffMsg()">
+                        <button class="send-btn" onclick="sendStaffMsg()">Enviar</button>
+                    </div>
+                </div>
+            `;
+            const r = await fetch(`/api/staff_messages?role=manager&target_id=${staff.id}`);
+            const msgs = await r.json();
+            const msgBox = document.getElementById('staff-msgs');
+            msgBox.innerHTML = msgs.map(m => `
+                <div class="message ${m.sender_role === 'manager' ? 'mine' : 'others'}">
+                    <div class="msg-info">${m.sender_name}</div>
+                    ${m.message}
+                </div>
+            `).join('');
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        function sendStaffMsg() {
+            const input = document.getElementById('staff-in');
+            const msg = input.value.trim();
+            if (!msg) return;
+            const payload = { sender_role: 'manager', sender_name: "{{ session['user_name'] }}", message: msg };
+            if (activeStaffId) payload.recipient_id = activeStaffId;
+            else payload.recipient_role = currentStaffTarget;
+
+            fetch('/api/staff_messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                input.value = '';
+                if (activeStaffId) {
+                    // Refrescar chat individual
+                    const currentName = document.querySelector('.chat-area strong').innerText.split(': ')[1];
+                    selectStaffIndividual({ id: activeStaffId, name: currentName });
+                } else {
+                    selectStaffChannel(currentStaffTarget);
+                }
+            });
+        }
+
+        // --- MAP ---
+        async function renderMap() {
+            const main = document.getElementById('active-chat-container');
+            main.innerHTML = `<div class="map-grid" id="map-cont"></div>`;
+            const grid = document.getElementById('map-cont');
+
+            const sResp = await fetch('/api/settings');
+            const settings = await sResp.json();
+            const totalTables = parseInt(settings.total_tables) || 12;
+
+            for (let i = 1; i <= totalTables; i++) {
+                const name = `Mesa ${i}`;
+                const order = orders.find(o => o.table_number == name);
+                const chat = clientChats.find(c => c.table_name == name);
+
+                let color = '#22c55e'; // Verde para libre
+                let status = 'Disponible';
+                let action = () => { switchView('clients'); selectClient(name); };
+
+                if (order) {
+                    color = '#ff3b30'; status = 'Ocupada';
+                    action = () => { switchView('orders'); selectOrder(order.id); };
+                } else if (chat) {
+                    color = '#007aff'; status = 'Viendo Menú';
+                }
+
+                const box = document.createElement('div');
+                box.className = 'table-box';
+                box.style.background = color;
+                box.innerHTML = `<span>${name}</span><span style="font-size:0.7rem; opacity:0.8;">${status}</span>`;
+                box.onclick = action;
+                grid.appendChild(box);
+            }
+        }
+
+        async function selectOrder(id) {
+            activeId = id;
+            renderSidebar();
+            const main = document.getElementById('active-chat-container');
+            main.innerHTML = `<div style="padding:20px;"><h3>Detalle del Pedido #${id}</h3><div id="order-items">Cargando...</div></div>`;
+            const r = await fetch(`/api/orders/${id}`);
+            const o = await r.json();
+            const itemsCont = document.getElementById('order-items');
+            itemsCont.innerHTML = `
+                <p>Mesa: ${o.table_number} | Estado: <strong>${o.status.toUpperCase()}</strong></p><br>
+                <ul>${o.items.map(i => `<li>${i.title} x ${i.quantity}</li>`).join('')}</ul><br>
+                <div style="display:flex; gap:10px;">
+                    <button class="nav-btn" style="background:#22c55e" onclick="updateOrderStatus(${o.id}, 'completed')">Completar</button>
+                    <button class="nav-btn" style="background:#ff3b30" onclick="updateOrderStatus(${o.id}, 'cancelled')">Cancelar</button>
+                </div>
+            `;
+        }
+
+        async function updateOrderStatus(id, status) {
+            await fetch(`/api/orders/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            loadOrders();
+            selectOrder(id);
+        }
+
+        // --- SOCKET EVENTS ---
+        socket.on('connect', () => {
+            socket.emit('join_staff_role', { role: 'manager' });
+        });
+
+        socket.on('staff_message', (data) => {
+            if (data.sender_role !== 'manager') {
+                const chan = data.recipient_role === 'all' ? 'all' : (data.recipient_id ? 'private' : data.sender_role);
+                if (currentView !== 'staff' || activeId !== (data.recipient_id || chan)) {
+                    if (data.recipient_id) {
+                        // Notificación privada para el manager no implementada visualmente aquí, 
+                        // pero los datos están disponibles para sumar a un contador individual si se desea.
+                    } else {
+                        unreadStaff[chan]++;
+                    }
+                    showUI(`Mensaje de ${data.sender_name}`, true);
+                }
+                if (currentView === 'staff') renderSidebar();
+            }
+            if (currentView === 'staff') {
+                if (activeStaffId && data.sender_name === document.querySelector('.chat-area strong').innerText.split(': ')[1]) selectStaffIndividual({ id: activeStaffId, name: data.sender_name });
+                else if (!activeStaffId && (data.sender_role === currentStaffTarget || data.recipient_role === currentStaffTarget || (data.recipient_role === 'all' && currentStaffTarget === 'all'))) selectStaffChannel(currentStaffTarget);
+            }
+        });
+
+        socket.on('client_chat_update', (data) => {
+            showUI(`Mensaje de ${data.table_name}`);
+            loadClients();
+            if (currentView === 'clients' && activeId === data.table_name) selectClient(data.table_name);
+        });
+
+        socket.on('new_order', (data) => {
+            showUI(`¡Nuevo Pedido: ${data.table}!`);
+            loadOrders();
+        });
+
+        // Loop de carga inicial
+        setInterval(loadOrders, 10000);
+        loadOrders();
+        loadClients();
+        loadStaffMembers();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Estacionamiento Juancho Domótica</title>
+    <!-- Relative paths for file:// protocol support -->
+    <link rel="icon" type="image/x-icon" href="static/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Roboto+Mono:wght@700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="static/css/style.css">
+    <link rel="stylesheet" href="static/css/print.css" media="print">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .ticket-modal {
+            background: #fff;
+            color: #000;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 300px;
+            width: 100%;
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.2);
+        }
+
+        .ticket-info {
+            font-family: 'Roboto Mono', monospace;
+            margin: 10px 0;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+            }
+
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 25px rgba(245, 158, 11, 0.8);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="glass-panel">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <h1 id="app-title">Estacionamiento TOTI</h1>
+                <span id="demo-badge"
+                    style="display: none; background: #f59e0b; color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 0 20px rgba(245, 158, 11, 0.6); border: 2px solid #fff; animation: pulse 2s infinite;">Versión
+                    Demo</span>
+            </div>
+            <div style="text-align: right; display: flex; align-items: center; gap: 20px;">
+                <button onclick="openSubsModal()" class="btn btn-primary"
+                    style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">📋
+                    Mensuales</button>
+                <button onclick="openDailyReport()" class="btn btn-primary"
+                    style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">📊
+                    Caja</button>
+                <button onclick="openConfig()" class="btn btn-primary"
+                    style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">⚙️
+                    Config</button>
+                <div>
+                    <h2 id="clock" style="font-feature-settings: 'tnum';">00:00</h2>
+                    <p id="date" style="font-size: 0.9rem; color: var(--text-secondary);"></p>
+                </div>
+            </div>
+        </header>
+
+        <div class="stats-container">
+            <div class="glass-panel stat-card">
+                <div class="stat-value" id="occupancy-val">0/30</div>
+                <div class="stat-label">Ocupación</div>
+            </div>
+            <div class="glass-panel stat-card">
+                <div class="stat-value" id="revenue-val">$0.00</div>
+                <div class="stat-label">Recaudación Diaria</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Left: Controls -->
+            <div class="glass-panel control-panel">
+                <h3>Ingreso de Vehículo</h3>
+                <div class="form-group">
+                    <label>Patente</label>
+                    <input type="text" id="entry-plate" class="glass-input" placeholder="ABC 123" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="entry-type" class="glass-input">
+                        <option value="auto">Auto</option>
+                        <option value="camioneta">Camioneta</option>
+                        <option value="moto">Moto</option>
+                    </select>
+                </div>
+                <button onclick="registerEntry()" class="btn btn-primary">Registrar Ingreso</button>
+
+                <hr style="border-color: var(--glass-border); margin: 20px 0;">
+
+                <h3>Salida (Búsqueda)</h3>
+                <div class="form-group">
+                    <label>Patente o Ticket ID</label>
+                    <input type="text" id="exit-identifier" class="glass-input" placeholder="ABC 123 o Escanear Ticket">
+                </div>
+                <button onclick="registerExit()" class="btn btn-danger">Buscar y Registrar Salida</button>
+                <div id="exit-result" style="margin-top: 10px; font-weight: bold;"></div>
+            </div>
+
+            <!-- Right: Map -->
+            <div class="glass-panel parking-map">
+                <h3>Mapa de Cocheras</h3>
+                <div class="slots-grid" id="slots-grid">
+                    <!-- Javascript will populate 30 slots here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscription Panel (Hidden by default, maybe add toggle later) -->
+        <div class="glass-panel" style="margin-top: 20px; padding: 20px;">
+            <h3>Suscripciones</h3>
+            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                <div class="form-group">
+                    <label>Patente</label>
+                    <input type="text" id="sub-plate" class="glass-input" placeholder="ABC 123">
+                </div>
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="sub-type" class="glass-input">
+                        <option value="auto">Auto</option>
+                        <option value="camioneta">Camioneta</option>
+                        <option value="moto">Moto</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Meses</label>
+                    <input type="number" id="sub-months" class="glass-input" value="1" min="1" max="12">
+                </div>
+                <button onclick="registerSub()" class="btn btn-success">Cobrar y Suscribir</button>
+            </div>
+            <div id="sub-result" style="margin-top: 10px; font-weight: bold; font-size: 1.1rem;"></div>
+        </div>
+
+    </div>
+
+    <!-- TICKET MODAL -->
+    <div id="ticket-modal-overlay" class="modal-overlay" onclick="closeTicketModal()">
+        <div class="ticket-modal" onclick="event.stopPropagation()">
+            <h2 class="ticket-header-name">TICKET DE ENTRADA</h2>
+            <hr>
+            <div class="ticket-info">
+                <div id="ticket-plate" style="font-size: 1.5rem;">ABC-123</div>
+                <div id="ticket-time">01/01/2026 09:00</div>
+            </div>
+            <svg id="barcode"></svg>
+            <div class="ticket-footer-info" style="margin-top: 10px; font-size: 0.7rem; color: #555;"></div>
+            <p style="font-size: 0.8rem; margin-top: 5px;">Presente este ticket a la salida</p>
+            <button onclick="printTicket()" class="btn btn-primary" style="margin-top: 10px; width: 100%;">Imprimir
+                Ticket</button>
+            <button onclick="closeTicketModal()" class="btn btn-danger"
+                style="margin-top: 5px; width: 100%;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- EXIT TICKET MODAL -->
+    <div id="exit-modal-overlay" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()">
+            <h2 class="ticket-header-name">COMPROBANTE SALIDA</h2>
+            <hr>
+            <div class="ticket-info" style="text-align: left; padding: 10px;">
+                <div>Patente: <span id="out-plate" style="float: right; font-weight: bold;"></span></div>
+                <div>Entrada: <span id="out-entry"></span></div>
+                <div>Salida: <span id="out-exit"></span></div>
+                <div
+                    style="margin-top: 10px; font-size: 1.2rem; font-weight: bold; border-top: 1px dashed #000; padding-top: 5px;">
+                    TOTAL: <span id="out-total" style="float: right;"></span>
+                </div>
+            </div>
+            <p id="out-promo" style="font-size: 0.8rem; margin-top: 5px; font-style: italic;"></p>
+            <div class="ticket-footer-info" style="margin-top: 10px; font-size: 0.7rem; color: #555;"></div>
+            <button onclick="printExitTicket()" class="btn btn-primary" style="margin-top: 10px; width: 100%;">Imprimir
+                Comprobante</button>
+            <button onclick="closeExitModal()" class="btn btn-danger"
+                style="margin-top: 5px; width: 100%;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- CONFIG MODAL -->
+    <div id="config-modal-overlay" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()" style="width: 500px; max-width: 90%;">
+            <h2>CONFIGURACIÓN</h2>
+            <hr>
+            <div
+                style="margin-bottom: 20px; text-align: left; max-height: 400px; overflow-y: auto; padding-right: 10px;">
+                <h4>DATOS DEL NEGOCIO</h4>
+                <div class="form-group">
+                    <label>Nombre del Estacionamiento</label>
+                    <input type="text" id="cfg-name" class="glass-input"
+                        style="background:#f0f0f0; color:#000; width:100%">
+                </div>
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <input type="text" id="cfg-address" class="glass-input"
+                        style="background:#f0f0f0; color:#000; width:100%">
+                </div>
+                <div class="form-group">
+                    <label>Teléfono</label>
+                    <input type="text" id="cfg-phone" class="glass-input"
+                        style="background:#f0f0f0; color:#000; width:100%">
+                </div>
+
+                <hr style="margin: 15px 0;">
+                <h4>SISTEMA</h4>
+                <div class="form-group">
+                    <label>Cantidad de Cocheras (Capacidad)</label>
+                    <input type="number" id="cfg-capacity" class="glass-input" min="1" max="200"
+                        style="background:#f0f0f0; color:#000; width:100%">
+                </div>
+                <div class="form-group">
+                    <label>Clave Administrador (Para cambios y anulaciones)</label>
+                    <input type="password" id="cfg-password" class="glass-input"
+                        style="background:#f0f0f0; color:#000; width:100%" placeholder="Nueva clave">
+                </div>
+
+                <div id="config-form" style="margin-top: 15px;">
+                    <!-- JS will populate rates -->
+                </div>
+            </div>
+
+            <button onclick="saveConfig()" class="btn btn-success" style="margin-top: 15px; width: 100%;">Guardar
+                Cambios</button>
+            <button onclick="closeConfig()" class="btn btn-danger"
+                style="margin-top: 5px; width: 100%;">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRM MODAL -->
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()" style="max-width: 320px;">
+            <div style="font-size: 3rem; margin-bottom: 10px;">❓</div>
+            <h2 id="confirm-title">¿Está seguro?</h2>
+            <p id="confirm-msg" style="font-size: 0.9rem; color: #666; margin: 20px 0;"></p>
+            <div style="display: flex; gap: 10px;">
+                <button id="confirm-yes" class="btn btn-primary" style="flex: 1;">Aceptar</button>
+                <button id="confirm-no" class="btn btn-danger" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM ALERT MODAL -->
+    <div id="alert-modal" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()" style="max-width: 320px;">
+            <div id="alert-icon" style="font-size: 3rem; margin-bottom: 10px;">ℹ️</div>
+            <h2 id="alert-title">Aviso</h2>
+            <p id="alert-msg" style="font-size: 0.9rem; color: #666; margin: 20px 0;"></p>
+            <button id="alert-ok" class="btn btn-primary" style="width: 100%;">Aceptar</button>
+        </div>
+    </div>
+
+    <!-- ADMIN PASSWORD MODAL -->
+    <div id="admin-password-modal" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()" style="max-width: 320px;">
+            <div style="font-size: 3rem; margin-bottom: 10px;">🔐</div>
+            <h2>Acceso Restringido</h2>
+            <p style="font-size: 0.9rem; color: #666; margin-bottom: 20px;">Ingrese la clave de administrador para
+                continuar.</p>
+            <div class="form-group">
+                <input type="password" id="admin-password-input" class="glass-input"
+                    style="background:#f0f0f0; color:#000; width:100%; text-align: center; font-size: 1.2rem;"
+                    placeholder="****" autofocus>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button id="admin-password-confirm" class="btn btn-primary" style="flex: 1;">Confirmar</button>
+                <button id="admin-password-cancel" class="btn btn-danger" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBSCRIPTIONS LIST MODAL -->
+    <div id="subs-modal-overlay" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()" style="width: 600px; max-width: 90%;">
+            <h2>LISTA DE MENSUALES</h2>
+            <hr>
+            <div id="subs-list"
+                style="text-align: left; max-height: 400px; overflow-y: auto; padding-right: 10px; margin-top: 10px;">
+                <!-- JS will populate -->
+            </div>
+            <button onclick="closeSubsModal()" class="btn btn-danger"
+                style="margin-top: 15px; width: 100%;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- SUBSCRIPTION TICKET MODAL -->
+    <div id="sub-ticket-modal-overlay" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()">
+            <h2>COMPROBANTE MENSUAL</h2>
+            <hr>
+            <div class="ticket-info">
+                <div style="font-size: 1.2rem; font-weight: bold;">ABONO MENSUAL</div>
+                <div id="sub-ticket-plate" style="font-size: 1.5rem; margin: 10px 0;">ABC-123</div>
+                <div>Vence: <span id="sub-ticket-expiry"></span></div>
+                <div style="margin-top: 10px; font-size: 1.4rem; color: #000; font-weight: 800;">
+                    TOTAL: <span id="sub-ticket-price"></span>
+                </div>
+            </div>
+            <svg id="sub-barcode"></svg>
+            <p style="font-size: 0.8rem; margin-top: 10px;">Conserve este comprobante</p>
+            <button onclick="printSubTicket()" class="btn btn-primary" style="margin-top: 10px; width: 100%;">Imprimir
+                Comprobante</button>
+            <button onclick="closeSubTicketModal()" class="btn btn-danger"
+                style="margin-top: 5px; width: 100%;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- DAILY REPORT (CAJA) MODAL -->
+    <div id="daily-report-modal-overlay" class="modal-overlay">
+        <div class="ticket-modal" onclick="event.stopPropagation()" style="width: 700px; max-width: 95%;">
+            <h2>MOVIMIENTOS DE CAJA (HOY)</h2>
+            <hr>
+            <div
+                style="display: flex; justify-content: space-around; margin: 15px 0; background: #eee; padding: 10px; border-radius: 8px;">
+                <div style="text-align: center;">
+                    <div style="font-size: 0.8rem; color: #555;">RECAUDACI&Oacute;N TOTAL</div>
+                    <div id="caja-total" style="font-size: 1.5rem; font-weight: bold; color: var(--success-color);">
+                        $0.00</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 0.8rem; color: #555;">VEH&Iacute;CULOS SALIDOS</div>
+                    <div id="caja-count" style="font-size: 1.5rem; font-weight: bold;">0</div>
+                </div>
+            </div>
+
+            <div id="caja-list"
+                style="text-align: left; max-height: 400px; overflow-y: auto; padding-right: 10px; border: 1px solid #ddd; padding: 10px;">
+                <!-- JS will populate -->
+            </div>
+
+            <button onclick="closeDailyReport()" class="btn btn-danger"
+                style="margin-top: 15px; width: 100%;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- DEMO EXPIRED OVERLAY -->
+    <div id="demo-expired-overlay" class="modal-overlay" style="display: none; background: rgba(0,0,0,0.95);">
+        <div class="ticket-modal" style="max-width: 400px; border: 2px solid red;">
+            <h1 style="color: red; font-size: 2rem;">DEMO EXPIRADA</h1>
+            <p style="margin: 20px 0; font-size: 1.1rem;">
+                El periodo de prueba de 15 días ha finalizado.
+            </p>
+            <p style="font-weight: bold;">
+                Para continuar usando el sistema, por favor contacte al soporte para obtener una licencia completa.
+            </p>
+            <div style="margin-top: 30px; font-size: 0.9rem; color: #666;">
+                Juancho Domótica - Control de Acceso
+            </div>
+        </div>
+    </div>
+
+    <!-- DEMO BANNER -->
+    <div id="demo-banner"
+        style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #f59e0b, #ef4444); color: #fff; padding: 10px 25px; border-radius: 30px; font-weight: 800; font-size: 1rem; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.3); text-align: center; min-width: 350px;">
+        ⚠️ VERSIÓN DE PRUEBA: <span id="demo-days">?</span> DÍAS RESTANTES |
+        <a href="#" onclick="showActivation()"
+            style="color: #fff; text-decoration: underline; margin-left: 10px;">¡ACTIVAR AHORA!</a>
+    </div>
+
+    <script src="static/js/main.js"></script>
+</body>
+
+</html>

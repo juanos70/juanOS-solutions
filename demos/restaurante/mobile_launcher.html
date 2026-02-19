@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gourmet Pro Móvil</title>
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --dark: #2C3E50;
+            --light: #F7F9FC;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--dark);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 320px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 1.1rem;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            text-decoration: none;
+            text-align: center;
+            color: white;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-mozo {
+            background: var(--primary);
+        }
+
+        .btn-cocina {
+            background: var(--secondary);
+        }
+
+        .status {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            min-height: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="logo">GOURMET PRO</div>
+
+    <div class="card">
+        <div style="text-align: center; margin-bottom: 15px;">IP del Servidor (PC)</div>
+        <input type="text" id="ipInput" placeholder="Ej: 192.168.1.5">
+
+        <button onclick="connect('mozo')" class="btn btn-mozo">Soy Mozo</button>
+        <button onclick="connect('cocina')" class="btn btn-cocina">Soy Cocina</button>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        // Cargar IP guardada
+        const savedIP = localStorage.getItem('gourmet_server_ip');
+        if (savedIP) {
+            document.getElementById('ipInput').value = savedIP;
+        }
+
+        function connect(role) {
+            const ip = document.getElementById('ipInput').value.trim();
+            const status = document.getElementById('status');
+
+            if (!ip) {
+                status.textContent = "Por favor ingrese la IP de la PC";
+                status.style.color = "#FF6B6B";
+                return;
+            }
+
+            // Guardar IP
+            localStorage.setItem('gourmet_server_ip', ip);
+
+            // Limpiar IP por si el usuario puso el puerto
+            const cleanIp = ip.split(':')[0];
+            const port = '5001'; // Puerto fijo
+            const protocol = 'http://';
+            const targetUrl = `${protocol}${cleanIp}:${port}/${role}`;
+
+            status.textContent = "Conectando...";
+            status.style.color = "#4ECDC4";
+
+            // Intentar conectar (simple ping image)
+            const img = new Image();
+            img.onload = function () {
+                window.location.href = targetUrl;
+            };
+            img.onerror = function () {
+                // Si falla la imagen estática, intentamos ir directo igual, 
+                // ya que CORS podría bloquear la imagen pero no la navegación.
+                // Pero es mejor avisar.
+                status.textContent = "Intentando acceder...";
+                window.location.href = targetUrl;
+            };
+            // Usamos el favicon o algo ligero para probar ping
+            img.src = `${protocol}${ip}:${port}/static/favicon.ico?t=` + new Date().getTime();
+
+            // Timeout de seguridad si la imagen tarda mucho
+            setTimeout(() => {
+                if (status.textContent === "Conectando...") {
+                    window.location.href = targetUrl;
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+
+</html>

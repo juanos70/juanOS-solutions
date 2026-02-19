@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activación - SGA Spina</title>
+    <style>
+        :root {
+            --tesla-blue: #0f172a;
+            --tesla-accent: #3b82f6;
+        }
+
+        body {
+            background: var(--tesla-blue);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.7);
+            padding: 2.5rem;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            margin-bottom: 0.5rem;
+            font-weight: 800;
+        }
+
+        p {
+            opacity: 0.7;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .hwid-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 1.1rem;
+            color: var(--tesla-accent);
+            margin-bottom: 1.5rem;
+            border: 1px dashed var(--tesla-accent);
+            letter-spacing: 2px;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: var(--tesla-accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .status {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>SGA TURNERO SPINA</h1>
+        <p>El periodo de prueba ha expirado o el equipo no está autorizado.</p>
+
+        <div style="text-align: left; font-size: 0.8rem; margin-bottom: 0.5rem; opacity: 0.5;">ID DE EQUIPO:</div>
+        <div class="hwid-box" id="hwidDisplay">{{ hwid }}</div>
+
+        <input type="text" id="licenseKey" placeholder="INGRESE CLAVE MAESTRA">
+        <button onclick="activate()">ACTIVAR SISTEMA</button>
+
+        <div class="status" id="statusMsg"></div>
+    </div>
+
+    <script>
+        async function activate() {
+            const key = document.getElementById('licenseKey').value.trim();
+            const btn = document.querySelector('button');
+            const status = document.getElementById('statusMsg');
+
+            if (!key) return alert("Por favor, ingrese la llave.");
+
+            btn.disabled = true;
+            btn.innerText = "Verificando...";
+
+            try {
+                const res = await fetch('/api/license/activate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    status.style.color = "#10b981";
+                    status.innerText = "¡SISTEMA ACTIVADO! Reiniciando...";
+                    setTimeout(() => location.href = '/admin.html', 2000);
+                } else {
+                    status.style.color = "#ef4444";
+                    status.innerText = data.message;
+                    btn.disabled = false;
+                    btn.innerText = "ACTIVAR SISTEMA";
+                }
+            } catch (e) {
+                alert("Error de conexión con el servidor");
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

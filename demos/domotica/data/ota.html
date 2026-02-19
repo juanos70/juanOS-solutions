@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Actualizar Firmware - Domótica Juancho</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        h2 {
+            color: #6366f1;
+        }
+
+        input {
+            margin: 20px 0;
+        }
+
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        .progress {
+            width: 100%;
+            background: #334155;
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 20px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .bar {
+            width: 0%;
+            height: 100%;
+            background: #10b981;
+            transition: width 0.2s;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>🔄 Actualizar Firmware</h2>
+        <p>Sube el archivo .bin compilado</p>
+        <form method="POST" action="/update" enctype="multipart/form-data" id="upload_form">
+            <input type="file" name="update" accept=".bin">
+            <button type="submit">Actualizar</button>
+        </form>
+        <div class="progress" id="prg">
+            <div class="bar" id="bar"></div>
+        </div>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        const form = document.getElementById('upload_form');
+        form.onsubmit = function (e) {
+            e.preventDefault();
+            const file = form.update.files[0];
+            if (!file) { alert("Selecciona un archivo"); return; }
+
+            document.getElementById('prg').style.display = 'block';
+            document.getElementById('status').innerText = "Subiendo...";
+
+            const xhr = new XMLHttpRequest();
+            xhr.upload.addEventListener("progress", function (e) {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    document.getElementById('bar').style.width = percent + "%";
+                }
+            });
+
+            xhr.onload = function () {
+                if (xhr.status === 200) {
+                    document.getElementById('status').innerText = "✅ Completado. Reiniciando...";
+                    setTimeout(() => window.location.href = "/", 5000);
+                } else {
+                    document.getElementById('status').innerText = "❌ Error: " + xhr.responseText;
+                }
+            };
+
+            const data = new FormData();
+            data.append("update", file);
+            xhr.open("POST", "/update");
+            xhr.send(data);
+        };
+    </script>
+</body>
+
+</html>

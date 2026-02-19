@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración | ESP32 Domótica</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js"></script>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="appbar">
+        <div class="appbar-title">
+            <img src="/logo.svg" alt="Logo" style="height: 30px; width: 30px; object-fit: contain; margin-right: 8px;">
+            Configuración
+        </div>
+        <div class="appbar-actions">
+            <a href="/" class="config-btn">
+                <span class="material-icons">home</span> Inicio
+            </a>
+
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- WiFi Settings -->
+        <div class="panel mb-3" style="max-width: 800px; margin: 0 auto 24px auto; animation: none;">
+            <h3><span class="material-icons"
+                    style="vertical-align: middle; margin-right: 8px; color: #f59e0b;">wifi</span>Conexión WiFi</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">Conecta el dispositivo a la red de tu hogar.
+            </p>
+
+            <form id="wifiForm">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div>
+                        <div style="display: flex; gap: 8px; align-items: flex-end;">
+                            <div style="flex: 1;">
+                                <label
+                                    style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Nombre
+                                    WiFi (SSID)</label>
+                                <input type="text" id="wssid" placeholder="Red de tu casa" class="input"
+                                    style="margin-top: 4px;" required>
+                            </div>
+                            <button type="button" onclick="scanWiFi()" class="btn-primary"
+                                style="padding: 10px; height: 44px; margin-top: 4px;">
+                                <script>document.write(getIcon('refresh', 18))</script>
+                            </button>
+                        </div>
+                        <div id="scanResults" class="hidden"
+                            style="margin-top: 8px; max-height: 150px; overflow-y: auto; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 4px;">
+                        </div>
+                    </div>
+                    <div>
+                        <label
+                            style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Contraseña</label>
+                        <input type="password" id="wpass" placeholder="Clave WiFi" class="input"
+                            style="margin-top: 4px;">
+                    </div>
+                    <div>
+                        <label style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">IP
+                            Fija (Opcional)</label>
+                        <input type="text" id="wip" placeholder="Ej: 192.168.1.50" class="input"
+                            style="margin-top: 4px;">
+                    </div>
+                    <div>
+                        <label
+                            style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Puerta
+                            de Enlace</label>
+                        <input type="text" id="wgw" placeholder="Ej: 192.168.1.1" class="input"
+                            style="margin-top: 4px;">
+                    </div>
+                    <div>
+                        <label
+                            style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Máscara
+                            Subred</label>
+                        <input type="text" id="wmask" placeholder="Ej: 255.255.255.0" class="input"
+                            style="margin-top: 4px;">
+                    </div>
+                    <div>
+                        <label
+                            style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Servidor
+                            DNS</label>
+                        <input type="text" id="wdns" placeholder="Ej: 8.8.8.8" class="input" style="margin-top: 4px;">
+                    </div>
+                    <div>
+                        <label
+                            style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Puerto
+                            Web</label>
+                        <input type="number" id="wport" placeholder="Ej: 80" class="input" style="margin-top: 4px;">
+                    </div>
+                </div>
+
+                <div id="wifiStatus" style="margin-top: 15px; font-size: 14px; color: var(--warning);"></div>
+
+                <div style="text-align: right; margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" onclick="forceAP()" class="btn-primary btn-danger"
+                        style="display: inline-flex; width: auto;">
+                        <span class="material-icons">refresh</span> Reset AP
+                    </button>
+                    <button type="submit" class="btn-primary" style="display: inline-flex; width: auto;">
+                        <span class="material-icons">wifi</span> Conectar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Notifications Settings (NTFY & Telegram) -->
+        <div class="panel mb-3" style="max-width: 800px; margin: 0 auto; animation: none;">
+            <h3><span class="material-icons"
+                    style="vertical-align: middle; margin-right: 8px; color: #3b82f6;">notifications</span>Notificaciones
+            </h3>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">Configura cómo quieres recibir las alertas del
+                sistema.</p>
+
+            <form id="notifyForm">
+                <!-- NTFY.sh Section -->
+                <div
+                    style="background: rgba(99, 102, 241, 0.05); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 20px;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <img src="https://ntfy.sh/static/img/ntfy.png" style="height: 24px;">
+                        <h4 style="margin:0;">NTFY.sh <small
+                                style="font-weight:400; color:var(--secondary);">(Recomendado - Sin Registro)</small>
+                        </h4>
+                    </div>
+                    <label style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Tema
+                        (Topic)</label>
+                    <input type="text" id="ntfyTopic" placeholder="Ej: casa_de_juancho_123" class="input"
+                        style="margin-top: 4px;">
+                    <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">
+                        Inventa un nombre único. Luego, instala la App <b>ntfy</b> en tu móvil y suscríbete a ese mismo
+                        nombre.
+                    </p>
+                </div>
+
+                <!-- Telegram Section -->
+                <div
+                    style="background: rgba(59, 130, 246, 0.05); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <span class="material-icons" style="color:#3b82f6;">send</span>
+                        <h4 style="margin:0;">Telegram Bot</h4>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div>
+                            <label
+                                style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Bot
+                                Token</label>
+                            <input type="text" id="tgToken" placeholder="Token de BotFather" class="input"
+                                style="margin-top: 4px;">
+                        </div>
+                        <div>
+                            <label
+                                style="display: block; color: var(--text-muted); font-size: 13px; font-weight: 600;">Chat
+                                ID</label>
+                            <input type="text" id="tgChat" placeholder="Tu ID de usuario" class="input"
+                                style="margin-top: 4px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    style="margin-top: 24px; display: flex; gap: 10px; padding-top: 20px; border-top: 1px solid var(--border);">
+                    <button type="submit" class="btn-primary"
+                        style="flex: 2; display: flex; align-items: center; justify-content: center;">
+                        <span class="material-icons" style="margin-right:8px;">save</span>
+                        <b>Guardar Configuración</b>
+                    </button>
+                    <button type="button" onclick="testNotification()" class="btn-primary"
+                        style="flex: 1; background: var(--secondary); display: flex; align-items: center; justify-content: center;">
+                        <span class="material-icons" style="margin-right:8px;">notifications_active</span>
+                        <b>Probar</b>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+
+        <!-- Rules Engine -->
+
+    </div>
+
+    <!-- Modal para Nueva Regla -->
+    <div id="ruleModal" class="modal">
+        <div class="panel">
+            <h3>Nueva Regla</h3>
+            <form id="ruleForm">
+                <label style="display: block; margin-top: 10px;">Nombre de la Regla</label>
+                <input type="text" id="ruleName" class="input" placeholder="Ej: Alerta Puerta Principal" required>
+
+                <label style="display: block; margin-top: 15px;">Si Dispositivo...</label>
+                <select id="ruleSensor" class="input" required></select>
+
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <select id="ruleCond" class="input" style="width: 80px;">
+                        <option value=">">></option>
+                        <option value="<">
+                            << /option>
+                        <option value="==">==</option>
+                    </select>
+                    <input type="number" id="ruleVal" class="input" placeholder="Valor (0/1 o dato)" required>
+                </div>
+
+                <label style="display: block; margin-top: 15px;">Entonces Accionar...</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <select id="ruleTargetType" class="input" onchange="toggleActionType()">
+                        <option value="device">Dispositivo</option>
+                        <option value="notify">Notificación (App)</option>
+                    </select>
+
+                    <!-- Si es dispositivo -->
+                    <select id="ruleTarget" class="input"></select>
+                </div>
+
+                <input type="text" id="ruleActionVal" class="input" placeholder="Mensaje o Valor (on/off/1/0)" required
+                    style="margin-top: 10px;">
+
+                <div class="device-actions" style="margin-top: 24px;">
+                    <button type="button" onclick="closeRuleModal()" class="btn-primary btn-danger"
+                        style="flex: 1; justify-content: center;">Cancelar</button>
+                    <button type="submit" class="btn-primary" style="flex: 1; justify-content: center;">Crear
+                        Regla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Store
+        let devices = [];
+        let rules = [];
+
+        // Init
+        window.addEventListener('load', () => {
+
+            fetchDevices();
+            fetchRules();
+            fetchWiFiStatus();
+            fetchNotifications();
+        });
+
+        async function fetchWiFiStatus() {
+            try {
+                const res = await fetch('/wifi/status');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('wssid').value = data.ssid || '';
+                    document.getElementById('wip').value = (data.ip && data.ip !== '0.0.0.0') ? data.ip : '';
+                    document.getElementById('wgw').value = data.gw || '';
+                    document.getElementById('wmask').value = data.mask || '255.255.255.0';
+                    document.getElementById('wdns').value = data.dns || '8.8.8.8';
+                    document.getElementById('wport').value = data.port || 80;
+                }
+            } catch (e) { console.error("Error al cargar estado WiFi"); }
+        }
+
+        async function fetchNotificationSettings() {
+            try {
+                const res = await fetch('/notifications.json');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.tgToken) document.getElementById('tgToken').value = data.tgToken;
+                    if (data.tgChat) document.getElementById('tgChat').value = data.tgChat;
+                    if (data.ntfyTopic) document.getElementById('ntfyTopic').value = data.ntfyTopic;
+                }
+            } catch (e) { console.error("Error al cargar config de notificaciones"); }
+        }
+
+        async function testNotification() {
+            try {
+                const res = await fetch('/test_notify');
+                if (res.ok) alert('🔔 Señal de prueba enviada. Revisa tu App ntfy o Telegram.');
+                else alert('❌ Error al enviar prueba');
+            } catch (e) { alert('❌ Error de conexión'); }
+        }
+
+
+
+        // Fetch Data
+        async function fetchDevices() {
+            try {
+                const res = await fetch('/list');
+                devices = await res.json();
+                populateSelects();
+            } catch (e) { console.error(e); }
+        }
+
+        async function fetchRules() {
+            try {
+                const res = await fetch('/rules/list');
+                rules = await res.json();
+                renderRules();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('rulesList').innerHTML = '<div style="padding:20px; text-align:center;">Error al cargar</div>';
+            }
+        }
+
+        // Render Rules
+        function renderRules() {
+            const container = document.getElementById('rulesList');
+            if (rules.length === 0) {
+                container.innerHTML = `<div class="device-card" style="padding: 2px; text-align: center; color: var(--text-muted); opacity: 0.7;">No hay reglas creadas</div>`;
+                return;
+            }
+
+            container.innerHTML = rules.map(r => `
+                <div class="device-card" style="display: flex; justify-content: space-between; align-items: center; padding: 16px;">
+                    <div>
+                        <div class="device-title">${r.name}</div>
+                        <div class="device-type" style="margin-top: 4px;">
+                            SI ${getDevName(r.sensor)} ${r.cond} ${r.val} ➜ ${formatAction(r)}
+                        </div>
+                    </div>
+                    <button onclick="deleteRule('${r.id}')" class="btn-primary btn-danger" style="padding: 8px;">
+                        <span class="material-icons">delete</span>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function getDevName(id) {
+            const d = devices.find(x => x.id === id);
+            return d ? d.name : id;
+        }
+
+        function formatAction(r) {
+            if (r.target === 'telegram' || r.target === 'notify') return `<span style="color:#b910b9">Notificación</span>`;
+            const d = devices.find(x => x.id === r.target);
+            return (d ? d.name : r.target) + ` = ${r.actVal}`;
+        }
+
+        // Modal Logic
+        function openRuleModal() {
+            document.getElementById('ruleModal').classList.add('show');
+            populateSelects();
+        }
+
+        function closeRuleModal() {
+            document.getElementById('ruleModal').classList.remove('show');
+        }
+
+        function populateSelects() {
+            const sensorSelect = document.getElementById('ruleSensor');
+            const targetSelect = document.getElementById('ruleTarget');
+
+            const opts = devices.map(d => `<option value="${d.id}">${d.name} (${d.type})</option>`).join('');
+
+            if (sensorSelect) sensorSelect.innerHTML = opts;
+            if (targetSelect) targetSelect.innerHTML = opts;
+        }
+
+        function toggleActionType() {
+            const type = document.getElementById('ruleTargetType').value;
+            const targetSelect = document.getElementById('ruleTarget');
+            const valInput = document.getElementById('ruleActionVal');
+
+            if (type === 'notify') {
+                targetSelect.classList.add('hidden');
+                valInput.placeholder = "Escribe el mensaje de alerta";
+            } else {
+                targetSelect.classList.remove('hidden');
+                valInput.placeholder = "Valor (on/off/1/0)";
+            }
+        }
+
+        // Create Rule
+        document.getElementById('ruleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const type = document.getElementById('ruleTargetType').value;
+
+            const rule = {
+                name: document.getElementById('ruleName').value,
+                sensor: document.getElementById('ruleSensor').value,
+                cond: document.getElementById('ruleCond').value,
+                val: parseFloat(document.getElementById('ruleVal').value),
+                target: type === 'notify' ? 'notify' : document.getElementById('ruleTarget').value,
+                actVal: document.getElementById('ruleActionVal').value
+            };
+
+            await fetch('/rules/add', {
+                method: 'POST',
+                body: JSON.stringify(rule)
+            });
+
+            closeRuleModal();
+            fetchRules();
+        });
+
+        // Delete Rule
+        async function deleteRule(id) {
+            if (!confirm('¿Borrar regla?')) return;
+            await fetch('/rules/delete', {
+                method: 'POST',
+                body: JSON.stringify({ id })
+            });
+            fetchRules();
+        }
+
+        // Save Notifications
+        document.getElementById('notifyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                tgToken: document.getElementById('tgToken').value,
+                tgChat: document.getElementById('tgChat').value,
+                ntfyTopic: document.getElementById('ntfyTopic').value
+            };
+
+            const r = await fetch('/settings/notifications', {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+
+            if (r.ok) alert('Configuración de notificaciones guardada');
+            else alert('Error al guardar');
+        });
+
+        // Save WiFi config
+        document.getElementById('wifiForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ssid = document.getElementById('wssid').value;
+            const pass = document.getElementById('wpass').value;
+            const ip = document.getElementById('wip').value;
+            const gw = document.getElementById('wgw').value;
+            const mask = document.getElementById('wmask').value;
+            const dns = document.getElementById('wdns').value;
+            const port = parseInt(document.getElementById('wport').value) || 80;
+            const status = document.getElementById('wifiStatus');
+
+            status.innerHTML = '<span class="material-icons rotating">sync</span> Conectando...';
+
+            try {
+                const r = await fetch('/wifi/switch', {
+                    method: 'POST',
+                    body: JSON.stringify({ ssid, pass, ip, gw, mask, dns, port })
+                });
+                const j = await r.json();
+
+                if (j.ok && j.ip) {
+                    status.innerHTML = `✅ IP: <b>${j.ip}</b>. <br>Estado: <b>Conectando...</b>`;
+                    setTimeout(() => window.location.href = `http://${j.ip}/`, 4000);
+                } else if (j.ap) { status.innerText = "❌ Clave incorrecta."; }
+                else { status.innerText = "❌ Error desconocido"; }
+            } catch (err) {
+                status.innerText = "❌ Error red (verifica nueva IP)";
+            }
+        });
+
+        async function forceAP() {
+            if (!confirm("¿Resetear a modo AP?")) return;
+            await fetch('/force-ap', { method: 'POST' });
+            alert("Reiniciando...");
+            window.location.href = "http://192.168.4.1/";
+        }
+
+        async function scanWiFi() {
+            const btn = event.currentTarget;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = getIcon('sync', 18);
+            btn.querySelector('svg').classList.add('loading');
+
+            const results = document.getElementById('scanResults');
+            results.innerHTML = '<div style="padding:10px; font-size:12px; opacity:0.7;">Escaneando...</div>';
+            results.classList.remove('hidden');
+
+            try {
+                const r = await fetch('/wifi/scan');
+                const networks = await r.json();
+
+                if (networks.length === 0) {
+                    results.innerHTML = '<div style="padding:10px; font-size:12px;">No se encontraron redes</div>';
+                } else {
+                    results.innerHTML = networks.map(n => `
+                        <div onclick="selectSSID('${n.ssid}')" style="padding: 8px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='none'">
+                            <span>${n.ssid}</span>
+                            <span style="font-size: 11px; color: ${n.rssi > -60 ? 'var(--secondary)' : n.rssi > -80 ? 'var(--warning)' : 'var(--danger)'}">${n.rssi} dBm</span>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                results.innerHTML = '<div style="padding:10px; font-size:12px; color:var(--danger);">Error al escanear</div>';
+            } finally {
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        async function fetchNotifications() {
+            try {
+                const r = await fetch('/notifications.json');
+                if (r.ok) {
+                    const data = await r.json();
+                    document.getElementById('ntfyTopic').value = data.ntfyTopic || '';
+                    document.getElementById('tgToken').value = data.tgToken || '';
+                    document.getElementById('tgChat').value = data.tgChat || '';
+                }
+            } catch (e) { console.error("Error al cargar notificaciones:", e); }
+        }
+
+        async function testNotification() {
+            const btn = event.currentTarget;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<span class="material-icons rotating">sync</span> Probando...';
+            btn.disabled = true;
+
+            try {
+                // Primero guardamos por si acaso
+                const data = {
+                    tgToken: document.getElementById('tgToken').value,
+                    tgChat: document.getElementById('tgChat').value,
+                    ntfyTopic: document.getElementById('ntfyTopic').value
+                };
+                await fetch('/settings/notifications', { method: 'POST', body: JSON.stringify(data) });
+
+                const r = await fetch('/test_notify');
+                if (r.ok) alert('Prueba enviada. Revisa tu móvil.');
+                else alert('Error al enviar prueba');
+            } catch (e) {
+                alert('Error de conexión');
+            } finally {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        }
+
+        function selectSSID(ssid) {
+            document.getElementById('wssid').value = ssid;
+            document.getElementById('scanResults').classList.add('hidden');
+        }
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+    <title>Domótica Juancho</title>
+
+    <!-- PWA Settings -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"
+        onerror="console.warn('Chart.js falló al cargar (Modo Offline)')"></script>
+    <script src="script.js"></script>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="JuanchoHome">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
+
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Estilos inline como fallback */
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --card: #fff;
+            --text: #0f172a
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text)
+        }
+    </style>
+</head>
+
+<body>
+    <!-- AppBar -->
+    <div class="appbar">
+        <div class="appbar-title">
+            <img src="/logo.svg" alt="Logo"
+                style="height: 35px; width: 35px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));">
+            <span>Domótica Juancho</span>
+        </div>
+        <div class="appbar-actions">
+
+            <button class="config-btn" onclick="openRulesModal()" style="background:var(--success); margin-right:5px;">
+                <span>Reglas</span>
+            </button>
+            <button class="config-btn" onclick="location.href='settings.html'">
+                <span>Configurar</span>
+            </button>
+            <button class="theme-toggle" onclick="alert('Demo mode - Cerrar sesión')" title="Cerrar Sesión"
+                style="width: auto; padding: 0 10px; border-radius: 20px; background: var(--danger);">
+                <span>Salir</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="connectionStatus" class="connection-status connected">
+        <script>document.write(getIcon('wifi'))</script>
+        <span>Conectado</span>
+    </div>
+
+    <!-- Security FAB -->
+    <div id="securityBtn" class="security-fab disarmed" onclick="openKeypad()">
+        <div id="securityIconWrapper" style="display:flex;align-items:center;">
+            <span class="material-icons">lock_open</span>
+        </div>
+        <span id="securityText" style="margin-left: 6px;">ALARMA APAGADA</span>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <div class="search-wrapper">
+                <span class="search-icon">
+                    <script>document.write(getIcon('search', 20))</script>
+                </span>
+                <input id="search" class="search" placeholder="Buscar dispositivo...">
+            </div>
+            <button class="btn-primary" onclick="openModal()">
+                Agregar Dispositivo
+            </button>
+            </button>
+        </div>
+
+        <!-- Devices Grid -->
+        <div id="grid" class="devices-grid"></div>
+    </div>
+
+    <!-- Modal: Agregar Dispositivo -->
+    <div id="modal" class="modal">
+        <div class="panel">
+            <h3>➕ Agregar Dispositivo</h3>
+            <input id="name" class="input" placeholder="Nombre del dispositivo" />
+            <input id="pin" class="input" placeholder="Pin GPIO" type="number" />
+            <select id="type" class="input">
+                <option value="relay">Relé</option>
+                <option value="led">LED</option>
+                <option value="servo">Servo</option>
+                <option value="pwm-dc">PWM DC (Ventilador)</option>
+                <option value="neopixel">NeoPixel</option>
+                <option value="buzzer">Buzzer</option>
+                <option value="dht22">DHT22 (Temp/Hum)</option>
+                <option value="dht11">DHT11 (Temp/Hum)</option>
+                <option value="bh1750">BH1750 (Luz)</option>
+                <option value="ds18b20">DS18B20 (Temp)</option>
+                <option value="pir">PIR (Movimiento)</option>
+                <option value="mq2">MQ-2 (Gas)</option>
+                <option value="mq135">MQ-135 (CO₂)</option>
+                <option value="rain">Sensor Lluvia</option>
+                <option value="door">Sensor Puerta</option>
+            </select>
+            <button class="btn-primary mt-2" onclick="saveDevice()">Guardar</button>
+            <button class="btn-danger mt-1" onclick="closeModal()">Cancelar</button>
+            <div id="addError" class="mt-2"
+                style="color:var(--danger); font-size:13px; font-weight:500; text-align:center; min-height:1.2em;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Dispositivo -->
+    <div id="editModal" class="modal">
+        <div class="panel">
+            <h3>✏️ Editar Dispositivo</h3>
+            <input id="editId" type="hidden" />
+            <input id="editName" class="input" placeholder="Nombre" />
+            <input id="editPin" class="input" placeholder="Pin GPIO" type="number" />
+            <select id="editType" class="input">
+                <option value="relay">Relé</option>
+                <option value="led">LED</option>
+                <option value="servo">Servo</option>
+                <option value="pwm-dc">PWM DC</option>
+                <option value="neopixel">NeoPixel</option>
+                <option value="buzzer">Buzzer</option>
+                <option value="dht22">DHT22</option>
+                <option value="dht11">DHT11</option>
+                <option value="bh1750">BH1750</option>
+                <option value="ds18b20">DS18B20</option>
+                <option value="pir">PIR</option>
+                <option value="mq2">MQ-2</option>
+                <option value="mq135">MQ-135</option>
+                <option value="rain">Lluvia</option>
+                <option value="door">Puerta</option>
+            </select>
+            <button class="btn-primary mt-2" onclick="saveEdit()">Guardar Cambios</button>
+            <button class="btn-danger mt-1" onclick="closeEdit()">Cancelar</button>
+            <div id="editError" class="mt-2"
+                style="color:var(--danger); font-size:13px; font-weight:500; text-align:center; min-height:1.2em;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Configuración -->
+    <div id="settingsModal" class="modal">
+        <div class="panel">
+            <h3>⚙️ Configuración</h3>
+            <div style="display:grid;gap:10px;">
+                <button class="btn-primary" onclick="location.href='settings.html'">
+                    <span class="material-icons">wifi</span> Configurar WiFi
+                </button>
+                <button class="btn-primary" onclick="alert('Demo mode - Actualizar Firmware')" style="background:var(--warning);">
+                    <span class="material-icons">system_update</span> Actualizar Firmware
+                </button>
+                <button class="btn-danger" onclick="closeSettings()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: WiFi (ahora secundario) -->
+    <div id="wifiModal" class="modal">
+        <div class="panel">
+            <h3>📶 Configurar WiFi</h3>
+            <div style="display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px;">
+                <div style="flex: 1;">
+                    <label style="display: block; color: var(--text-muted); font-size: 11px; font-weight: 600;">Nombre
+                        WiFi (SSID)</label>
+                    <input id="wssid" class="input" placeholder="SSID de tu red" style="margin-top: 4px;" />
+                </div>
+                <button type="button" onclick="scanWiFi()" class="btn-primary"
+                    style="padding: 10px; height: 44px; margin-bottom: 2px;">
+                    <script>document.write(getIcon('refresh', 18))</script>
+                </button>
+            </div>
+            <div id="scanResults" class="hidden"
+                style="margin-top: -8px; margin-bottom: 12px; max-height: 120px; overflow-y: auto; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 4px;">
+            </div>
+
+            <input id="wpass" class="input" placeholder="Contraseña" type="password" />
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <input id="wip" class="input" placeholder="IP Fija (opcional)" />
+                <input id="wgw" class="input" placeholder="GW (opcional)" />
+                <input id="wport" class="input" type="number" placeholder="Puerto Web (Ej: 80)" />
+            </div>
+
+            <button class="btn-primary mt-2" onclick="saveWiFi()">Conectar</button>
+            <button class="btn-danger mt-1" onclick="closeWiFi()">Cancelar</button>
+            <div id="wres" class="mt-2" style="font-size: 13px; text-align: center;"></div>
+
+            <button class="btn-primary mt-3" onclick="forceAP()" style="background:var(--warning); width:100%;">
+                ${getIcon('refresh', 18)} Volver a Modo AP
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal: Historial -->
+    <div id="historyModal" class="modal">
+        <div class="panel" style="width:90%;max-width:600px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                <h3>📈 Historial: <span id="histTitle"></span></h3>
+                <button class="btn-danger" style="padding:5px 10px;" onclick="closeHistory()">X</button>
+            </div>
+            <div style="position:relative;height:300px;width:100%;">
+                <canvas id="histChart"></canvas>
+            </div>
+            <div id="histLoading" style="text-align:center;margin-top:20px;">Cargando...</div>
+        </div>
+    </div>
+
+    <!-- Modal: Teclado PIN -->
+    <div id="keypadModal" class="modal">
+        <div class="panel keypad-panel">
+            <h3 id="keypadTitle" style="text-align:center; margin-bottom:15px;">Seguridad</h3>
+            <div class="pin-display">
+                <div id="pinDots" class="pin-dots"></div>
+            </div>
+            <div class="keypad-grid">
+                <button onclick="keyPress(1)">1</button>
+                <button onclick="keyPress(2)">2</button>
+                <button onclick="keyPress(3)">3</button>
+                <button onclick="keyPress(4)">4</button>
+                <button onclick="keyPress(5)">5</button>
+                <button onclick="keyPress(6)">6</button>
+                <button onclick="keyPress(7)">7</button>
+                <button onclick="keyPress(8)">8</button>
+                <button onclick="keyPress(9)">9</button>
+                <button class="btn-danger" style="padding:0;display:flex;align-items:center;justify-content:center;"
+                    onclick="keyClear()">
+                    <span class="material-icons">backspace</span>
+                </button>
+                <button onclick="keyPress(0)">0</button>
+                <button class="btn-primary" style="padding:0;display:flex;align-items:center;justify-content:center;"
+                    onclick="keySubmit()">
+                    <span class="material-icons">done</span>
+                </button>
+            </div>
+            <button class="btn-danger mt-3" onclick="closeKeypad()" style="width:100%">Cerrar</button>
+            <button class="btn-primary mt-1" onclick="openPinChange()"
+                style="width:100%; background:transparent; border:1px solid var(--border); color:var(--text-secondary); font-size:12px; font-weight:400;">
+                Cambiar clave (PIN)
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal: Cambiar PIN -->
+    <div id="pinChangeModal" class="modal">
+        <div class="panel keypad-panel">
+            <h3 style="text-align:center;">Cambiar PIN</h3>
+            <div style="display:grid; gap:10px; margin-top:15px;">
+                <label style="font-size:12px; color:var(--text-secondary);">PIN Actual</label>
+                <input id="oldPin" class="input" type="password" maxlength="4" placeholder="••••"
+                    style="text-align:center; font-size:24px; letter-spacing:10px;">
+
+                <label style="font-size:12px; color:var(--text-secondary);">PIN Nuevo (4 dígitos)</label>
+                <input id="newPin" class="input" type="password" maxlength="4" placeholder="••••"
+                    style="text-align:center; font-size:24px; letter-spacing:10px;">
+
+                <button class="btn-primary mt-2" onclick="submitPinChange()"
+                    style="justify-content:center;">Guardar</button>
+                <button class="btn-danger mt-1" onclick="closePinChange()"
+                    style="justify-content:center;">Cancelar</button>
+            </div>
+            <div id="pinChangeStatus" style="margin-top:10px; font-size:12px; text-align:center; min-height:1.2em;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Reglas (Automatización) -->
+    <div id="rulesModal" class="modal">
+        <div class="panel" style="width:95%; max-width:500px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3>📜 Reglas de Alarma</h3>
+                <button class="btn-danger" style="padding:5px 10px;" onclick="closeRulesModal()">X</button>
+            </div>
+
+            <div id="rulesList"
+                style="max-height:300px; overflow-y:auto; margin-bottom:15px; border:1px solid var(--border); border-radius:8px; padding:10px;">
+                <!-- Lista de reglas -->
+            </div>
+
+            <div style="background:var(--bg-secondary); padding:10px; border-radius:8px;">
+                <h4 style="margin-top:0;">Agregar Nueva Regla</h4>
+                <div style="display:grid; gap:8px;">
+                    <select id="ruleSensor" class="input"></select>
+                    <select id="ruleCondition" class="input">
+                        <option value="gt">Es Mayor que ( > )</option>
+                        <option value="lt">Es Menor que ( < )</option>
+                        <option value="eq">Es Igual a ( = )</option>
+                    </select>
+                    <input id="ruleValue" class="input" type="number" placeholder="Valor umbral">
+                    <select id="ruleActuator" class="input" onchange="updateRuleActionInput()"></select>
+                    <div id="ruleActionContainer">
+                        <input id="ruleActionValue" class="input" type="number" placeholder="Valor acción (0 o 1)">
+                    </div>
+                    <button class="btn-primary" onclick="saveRule()">Guardar Regla</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+
+        // ========================================
+        // Iconos por tipo de dispositivo
+        // ========================================
+        const deviceIcons = {
+            relay: 'power',
+            led: 'lightbulb',
+            servo: 'settings_remote',
+            'pwm-dc': 'air',
+            neopixel: 'wb_incandescent',
+            buzzer: 'volume_up',
+            dht22: 'thermostat',
+            dht11: 'thermostat',
+            bh1750: 'wb_sunny',
+            ds18b20: 'device_thermostat',
+            pir: 'sensors',
+            mq2: 'local_fire_department',
+            mq135: 'air',
+            rain: 'water_drop',
+            door: 'door_front'
+        };
+
+        // ========================================
+        // Plugins de renderizado
+        // ========================================
+        const plugins = {
+            servo: (d, s) => cardSlider(d, s, 0, 180, '°'),
+            neopixel: (d, s) => cardSlider(d, s, 0, 255, ''),
+            buzzer: (d, s) => cardSlider(d, s, 0, 255, 'Hz'),
+            'pwm-dc': (d, s) => cardSlider(d, s, 0, 255, '%'),
+            led: (d, s) => cardToggle(d, s),
+            relay: (d, s) => cardToggle(d, s),
+            dht22: (d, s) => cardSensor(d, s, `
+                <div class="device-value">${((s?.value ?? 0) / 100).toFixed(1)}°C</div>
+                <div style="font-size:18px;color:var(--text-secondary)">💧 ${(s?.aux ?? 0).toFixed(1)}% HR</div>
+            `),
+            dht11: (d, s) => cardSensor(d, s, `
+                <div class="device-value">${((s?.value ?? 0) / 100).toFixed(1)}°C</div>
+                <div style="font-size:18px;color:var(--text-secondary)">💧 ${(s?.aux ?? 0).toFixed(1)}% HR</div>
+            `),
+            bh1750: (d, s) => cardSensor(d, s, `
+                <div class="device-value">${((s?.value ?? 0) / 10).toFixed(1)} lux</div>
+            `),
+            ds18b20: (d, s) => cardSensor(d, s, `
+                <div class="device-value">${((s?.value ?? 0) / 100).toFixed(1)}°C</div>
+            `),
+            pir: (d, s) => cardSensor(d, s, `
+                <div class="device-value">${s?.value ? '👤 Detectado' : '⚪ Libre'}</div>
+            `),
+            mq2: (d, s) => cardSensor(d, s, `
+                <div class="device-value">🔥 ${s?.value ?? 0}</div>
+                <div style="font-size:14px;color:var(--text-secondary)">Gas detectado</div>
+            `),
+            mq135: (d, s) => {
+                const isAlert = (s?.value > 500);
+                return cardSensor(d, s, `
+                    <div class="device-value ${isAlert ? 'text-danger' : ''}">🌫 ${s?.value ?? 0}</div>
+                    <div style="font-size:14px;color:var(--text-secondary)">CO₂ ppm</div>
+                `, isAlert);
+            },
+            rain: (d, s) => cardSensor(d, s, `
+                <div class="device-value">💧 ${s?.value ?? 0}</div>
+                <div style="font-size:14px;color:var(--text-secondary)">${(s?.value > 500) ? 'Seco' : 'Mojado'}</div>
+            `),
+            door: (d, s) => {
+                const isOpen = !s?.value;
+                return cardSensor(d, s, `
+                    <div class="device-value ${isOpen ? 'text-danger' : ''}">🚪 ${isOpen ? 'ABIERTA' : 'CERRADA'}</div>
+                `, isOpen);
+            }
+        };
+
+        function cardSlider(d, s, min, max, unit) {
+            const v = s?.value ?? 0;
+            const icon = deviceIcons[d.type] || 'device_unknown';
+            return `
+                <div class="device-header">
+                    <div>
+                        <div class="device-title">${d.name}</div>
+                        <div class="device-type">${d.type}</div>
+                    </div>
+                    <div class="device-icon">
+                        ${getIcon(icon)}
+                    </div>
+                </div>
+                <div class="slider-control">
+                    <input type="range" class="slider" min="${min}" max="${max}" value="${v}" 
+                           oninput="controlPin(${d.pin}, this.value)">
+                    <div class="device-value">${v}${unit}</div>
+                </div>
+                <div class="device-actions">
+                    <button class="btn-primary" style="flex:1;font-size:12px;" onclick="openEdit('${d.id}','${d.name}',${d.pin},'${d.type}')">
+                        ${getIcon('edit', 16)}
+                    </button>
+                    <button class="btn-danger" style="flex:1;font-size:12px;" onclick="deleteDevice('${d.id}')">
+                        ${getIcon('delete', 16)}
+                    </button>
+                </div>
+            `;
+        }
+
+        function cardToggle(d, s) {
+            const isOn = s?.value > 0;
+            const icon = deviceIcons[d.type] || 'power';
+            return `
+                <div class="device-header">
+                    <div>
+                        <div class="device-title">${d.name}</div>
+                        <div class="device-type">${d.type}</div>
+                    </div>
+                    <div class="device-icon">
+                        ${getIcon(icon)}
+                    </div>
+                </div>
+                <button class="toggle-btn ${isOn ? 'on' : 'off'}" onclick="togglePin(${d.pin}, '${d.id}')">
+                    ${getIcon(isOn ? 'power_settings_new' : 'power_off')}
+                    <span>${isOn ? 'ENCENDIDO' : 'APAGADO'}</span>
+                </button>
+                <div class="device-actions">
+                    <button class="btn-primary" style="flex:1;font-size:12px;" onclick="openEdit('${d.id}','${d.name}',${d.pin},'${d.type}')">
+                        ${getIcon('edit', 16)}
+                    </button>
+                    <button class="btn-danger" style="flex:1;font-size:12px;" onclick="deleteDevice('${d.id}')">
+                        ${getIcon('delete', 16)}
+                    </button>
+                </div>
+            `;
+        }
+
+        function cardSensor(d, s, content, isAlert = false) {
+            const icon = deviceIcons[d.type] || 'sensors';
+            return `
+                <div class="device-header">
+                    <div>
+                        <div class="device-title">${d.name}</div>
+                        <div class="device-type">${d.type}</div>
+                    </div>
+                    <div class="device-icon">
+                        ${getIcon(icon)}
+                    </div>
+                </div>
+                ${content}
+                <div class="device-actions">
+                    <button class="btn-primary btn-secondary" style="flex:1;font-size:12px;" onclick="openHistory('${d.id}','${d.name}')">
+                        ${getIcon('show_chart', 16)}
+                    </button>
+                    <button class="btn-primary" style="flex:1;font-size:12px;" onclick="openEdit('${d.id}','${d.name}',${d.pin},'${d.type}')">
+                        ${getIcon('edit', 16)}
+                    </button>
+                    <button class="btn-danger" style="flex:1;font-size:12px;" onclick="deleteDevice('${d.id}')">
+                        ${getIcon('delete', 16)}
+                    </button>
+                </div>
+            `;
+        }
+
+        // ========================================
+        // Estado y SSE
+        // ========================================
+        let devices = [];
+        let runtime = {};
+        let currentIP = window.location.hostname;
+        let evtSource = null;
+        let reconnectAttempts = 0;
+        let isConnecting = false;
+
+        function updateConnectionStatus(status, text) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.className = `connection-status ${status}`;
+            const icon = status === 'connected' ? 'wifi' : 'wifi_off';
+            statusEl.innerHTML = `<span class="material-icons">${icon}</span> <span>${text}</span>`;
+        }
+
+        function connectToSSE() {
+            if (isConnecting) return;
+            isConnecting = true;
+            updateConnectionStatus('reconnecting', 'Conectando...');
+
+            try {
+                if (evtSource) {
+                    evtSource.close();
+                    evtSource = null;
+                }
+
+                evtSource = new EventSource(`/events`);
+
+                evtSource.addEventListener("update", (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        runtime = {};
+                        data.forEach(d => runtime[d.id] = d);
+                        buildGrid();
+                    } catch (e) {
+                        console.error("Error SSE update:", e);
+                    }
+                });
+
+                evtSource.onopen = function () {
+                    console.log("✅ SSE Conectado");
+                    updateConnectionStatus('connected', 'Conectado');
+                    reconnectAttempts = 0;
+                    isConnecting = false;
+                };
+
+                evtSource.onerror = function (e) {
+                    console.error("❌ SSE Error:", e);
+                    updateConnectionStatus('disconnected', 'Desconectado');
+                    evtSource.close();
+                    evtSource = null;
+                    isConnecting = false;
+
+                    if (reconnectAttempts < 10) {
+                        reconnectAttempts++;
+                        setTimeout(() => connectToSSE(), reconnectAttempts * 2000);
+                    }
+                };
+            } catch (error) {
+                console.error("Error al conectar SSE:", error);
+                isConnecting = false;
+                updateConnectionStatus('disconnected', 'Error');
+            }
+        }
+
+        async function loadList() {
+            try {
+                const r = await fetch('/list');
+                if (r.status === 401 || r.status === 403 || r.redirected) {
+                    window.location.href = '/login';
+                    return;
+                }
+                devices = await r.json();
+                buildGrid();
+            } catch (e) {
+                console.warn("Error al cargar lista:", e);
+            }
+        }
+
+        async function syncState() {
+            try {
+                const r = await fetch('/state');
+                const data = await r.json();
+                runtime = {};
+                data.forEach(d => runtime[d.id] = d);
+                buildGrid();
+            } catch (e) {
+                console.error("Error sincronizando estado:", e);
+            }
+        }
+
+        function buildGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            const q = document.getElementById('search').value.toLowerCase();
+
+            devices.forEach(d => {
+                if (q && !d.name.toLowerCase().includes(q)) return;
+
+                const card = document.createElement('div');
+                card.className = 'device-card';
+
+                const state = runtime[d.id] || {};
+                const render = plugins[d.type] || ((a, s) => `<div class="device-title">${a.name}</div>`);
+                card.innerHTML = render(d, state);
+
+                if ((d.type === 'mq135' && state.value > 500) || (d.type === 'door' && !state.value)) {
+                    card.classList.add('alert');
+                }
+
+                grid.appendChild(card);
+            });
+        }
+
+        async function controlPin(pin, val) {
+            try {
+                // Usar ruta relativa para que funcione tanto en IP local como en el AP
+                const r = await fetch(`/control?pin=${pin}&state=${val}`);
+                if (!r.ok) {
+                    console.error("Error en respuesta control:", r.status);
+                }
+            } catch (e) {
+                console.error("Error de red al controlar pin:", e);
+                // Si falla por IP relativa (ej: PWA offline), intentar con la IP del servidor actual
+                try {
+                    await fetch(`${window.location.origin}/control?pin=${pin}&state=${val}`);
+                } catch (e2) {
+                    console.error("Error critico control:", e2);
+                }
+            }
+        }
+
+        async function togglePin(pin, id) {
+            const current = runtime[id]?.value ?? 0;
+            const next = current > 0 ? 0 : 255;
+            await controlPin(pin, next);
+        }
+
+        async function deleteDevice(id) {
+            if (!confirm('¿Eliminar este dispositivo?')) return;
+            try {
+                await fetch('/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                loadList();
+            } catch (e) {
+                console.error("Error eliminando:", e);
+            }
+        }
+
+        async function saveDevice() {
+            const name = document.getElementById('name').value;
+            const pin = parseInt(document.getElementById('pin').value);
+            const type = document.getElementById('type').value;
+
+            if (!name || isNaN(pin)) {
+                alert("Completa nombre y pin");
+                return;
+            }
+
+            const errorEl = document.getElementById('addError');
+            errorEl.innerText = "";
+
+            try {
+                const r = await fetch('/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, pin, type })
+                });
+
+                if (r.ok) {
+                    closeModal();
+                    loadList();
+                } else {
+                    const resText = await r.text();
+                    errorEl.innerText = resText.replace("Error:", "").replace("ERR:", "").trim();
+                }
+            } catch (e) {
+                console.error("Error guardando:", e);
+                errorEl.innerText = "Error de conexión con el servidor";
+            }
+        }
+
+        function openModal() {
+            document.getElementById('name').value = "";
+            document.getElementById('pin').value = "";
+            document.getElementById('addError').innerText = "";
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        function openEdit(id, name, pin, type) {
+            document.getElementById('editId').value = id;
+            document.getElementById('editName').value = name;
+            document.getElementById('editPin').value = pin;
+            document.getElementById('editType').value = type;
+            document.getElementById('editError').innerText = "";
+            document.getElementById('editModal').classList.add('show');
+        }
+
+        function closeEdit() {
+            document.getElementById('editModal').classList.remove('show');
+        }
+
+        async function saveEdit() {
+            const id = document.getElementById('editId').value;
+            const name = document.getElementById('editName').value;
+            const pin = parseInt(document.getElementById('editPin').value);
+            const type = document.getElementById('editType').value;
+
+            if (!name || isNaN(pin)) {
+                alert("Nombre y pin obligatorios");
+                return;
+            }
+
+            const errorEl = document.getElementById('editError');
+            errorEl.innerText = "";
+
+            try {
+                const r = await fetch('/modify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, name, pin, type })
+                });
+
+                if (r.ok) {
+                    closeEdit();
+                    loadList();
+                } else {
+                    const err = await r.text();
+                    errorEl.innerText = err.replace("Error:", "").replace("ERR:", "").trim();
+                }
+            } catch (e) {
+                console.error("Error modificando:", e);
+                errorEl.innerText = "Error de conexión con el servidor";
+            }
+        }
+
+        function closeScenesModal() {
+            document.getElementById('scenesModal').classList.remove('show');
+        }
+
+        function addSceneAction() {
+            const container = document.getElementById('sceneActions');
+            const div = document.createElement('div');
+            div.style.cssText = "display: flex; gap: 5px; margin-top: 5px;";
+            const deviceOptions = devices.map(dev => `<option value="${dev.id}">${dev.name}</option>`).join('');
+            div.innerHTML = `
+                <select class="input scene-device" style="flex: 2; margin: 0;">
+                    <option value="">Dispositivo...</option>
+                    ${deviceOptions}
+                </select>
+                <input type="number" class="input scene-value" placeholder="Val" style="flex: 1; margin: 0;" min="0" max="255" value="0">
+                <button class="btn-danger" style="padding: 5px; margin:0; min-width:30px;" onclick="this.parentElement.remove()">X</button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function saveScene() {
+            const name = document.getElementById('sceneName').value;
+            if (!name) return alert("Nombre obligatorio");
+
+            const actions = [];
+            document.querySelectorAll('#sceneActions > div').forEach(div => {
+                const deviceId = div.querySelector('.scene-device').value;
+                const value = parseInt(div.querySelector('.scene-value').value);
+                if (deviceId) actions.push({ deviceId, value });
+            });
+
+            if (actions.length === 0) return alert("Añade al menos una acción");
+
+            try {
+                const r = await fetch('/scenes/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, actions })
+                });
+                if (r.ok) {
+                    document.getElementById('sceneName').value = '';
+                    document.getElementById('sceneActions').innerHTML = '';
+                    loadScenes();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('show');
+        }
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        function openWiFi() {
+            document.getElementById('wifiModal').classList.add('show');
+            fetch('/wifi/status')
+                .then(r => r.json())
+                .then(j => {
+                    document.getElementById('wres').innerHTML = `Modo: <b>${j.mode}</b> | IP: <b>${j.ip}</b><br>Estado: <b>${j.status || '...'}</b>`;
+                });
+        }
+
+        function closeWiFi() {
+            document.getElementById('wifiModal').classList.remove('show');
+        }
+
+        async function saveWiFi() {
+            const ssid = document.getElementById('wssid').value;
+            const pass = document.getElementById('wpass').value;
+            const ip = document.getElementById('wip').value;
+            const gw = document.getElementById('wgw').value;
+            const port = parseInt(document.getElementById('wport')?.value) || 80;
+
+            if (!ssid) {
+                alert("SSID es obligatorio");
+                return;
+            }
+
+            try {
+                const r = await fetch('/wifi/switch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ssid, pass, ip, gw, port })
+                });
+
+                const j = await r.json();
+
+                if (j.ok) {
+                    const finalIP = j.ip || ip || window.location.hostname;
+                    const finalPort = port === 80 ? '' : `:${port}`;
+                    document.getElementById('wres').innerHTML = `✅ Configuración guardada<br>Reiniciando el equipo...`;
+                    setTimeout(() => {
+                        window.location.href = `http://${finalIP}${finalPort}/`;
+                    }, 4000);
+                } else {
+                    document.getElementById('wres').innerHTML = '❌ Error al guardar';
+                }
+            } catch (e) {
+                document.getElementById('wres').innerHTML = `❌ Error: ${e.message}`;
+            }
+        }
+
+        async function forceAP() {
+            if (!confirm("¿Volver al modo AP?")) return;
+            try {
+                await fetch('/force-ap', { method: 'POST' });
+                setTimeout(() => {
+                    window.location.href = "http://192.168.4.1/";
+                }, 2000);
+            } catch (e) {
+                alert("Error al volver a AP");
+            }
+        }
+
+        async function scanWiFi() {
+            const btn = event.currentTarget;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = getIcon('sync', 18);
+            btn.querySelector('svg').classList.add('loading');
+
+            const results = document.getElementById('scanResults');
+            results.innerHTML = '<div style="padding:10px; font-size:12px; opacity:0.7;">Escaneando...</div>';
+            results.classList.remove('hidden');
+
+            try {
+                const r = await fetch('/wifi/scan');
+                const networks = await r.json();
+
+                if (networks.length === 0) {
+                    results.innerHTML = '<div style="padding:10px; font-size:12px;">No se encontraron redes</div>';
+                } else {
+                    results.innerHTML = networks.map(n => `
+                        <div onclick="selectSSID('${n.ssid}')" style="padding: 8px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='none'">
+                            <span>${n.ssid}</span>
+                            <span style="font-size: 10px; color: ${n.rssi > -60 ? 'var(--secondary)' : n.rssi > -80 ? 'var(--warning)' : 'var(--danger)'}">${n.rssi} dBm</span>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                results.innerHTML = '<div style="padding:10px; font-size:12px; color:var(--danger);">Error al escanear</div>';
+            } finally {
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        function selectSSID(ssid) {
+            document.getElementById('wssid').value = ssid;
+            document.getElementById('scanResults').classList.add('hidden');
+        }
+
+        let myChart = null;
+
+        function openHistory(id, name) {
+            document.getElementById('historyModal').classList.add('show');
+            document.getElementById('histTitle').innerText = name;
+            if (myChart) myChart.destroy();
+            loadHistoryData(id, name);
+        }
+
+        function closeHistory() {
+            document.getElementById('historyModal').classList.remove('show');
+        }
+
+        async function loadHistoryData(id, name) {
+            try {
+                const r = await fetch('/history?id=' + id);
+                const data = await r.json();
+                document.getElementById('histLoading').style.display = 'none';
+                renderChart(data, name);
+            } catch (e) {
+                document.getElementById('histLoading').innerText = "Error cargando datos";
+            }
+        }
+
+        function renderChart(data, label) {
+            const ctx = document.getElementById('histChart').getContext('2d');
+            const labels = data.map(d => {
+                const date = new Date(d.t * 1000);
+                return date.getHours() + ':' + (date.getMinutes() < 10 ? '0' : '') + date.getMinutes();
+            });
+            const values = data.map(d => d.v);
+            const textColor = getComputedStyle(document.body).getPropertyValue('--text') || '#fff';
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: label,
+                        data: values,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: textColor } },
+                        y: { ticks: { color: textColor } }
+                    },
+                    plugins: {
+                        legend: { labels: { color: textColor } }
+                    }
+                }
+            });
+        }
+
+        let audioContext = null;
+        let lastAlertTime = 0;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playAlertSound(frequency = 800, duration = 500) {
+            initAudio();
+            if (audioContext.state === 'suspended') audioContext.resume();
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = 'square'; // Sonido tipo buzzer
+            oscillator.frequency.value = frequency;
+
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration / 1000);
+        }
+
+        function checkAlerts() {
+            const now = Date.now();
+            let hasAlert = false;
+
+            devices.forEach(d => {
+                const state = runtime[d.id] || {};
+                // Puerta abierta (0 = abierta) o MQ135 > 500
+                if ((d.type === 'door' && !state.value) || (d.type === 'mq135' && state.value > 500)) {
+                    hasAlert = true;
+                }
+            });
+
+            if (hasAlert && (now - lastAlertTime > 5000)) {
+                playAlertSound(600, 300);
+                setTimeout(() => playAlertSound(400, 300), 400);
+                lastAlertTime = now;
+            }
+        }
+
+        document.getElementById('search').addEventListener('input', buildGrid);
+        window.addEventListener('load', async () => {
+            await loadList();
+            await syncState();
+            connectToSSE();
+            document.addEventListener('click', initAudio, { once: true });
+        });
+
+        // ========================================
+        // Seguridad / Teclado
+        // ========================================
+        let currentPin = "";
+        let isArmed = false;
+
+        function openKeypad() {
+            currentPin = "";
+            renderPinDots();
+            document.getElementById('keypadModal').classList.add('show');
+        }
+
+        function closeKeypad() {
+            document.getElementById('keypadModal').classList.remove('show');
+        }
+
+        function keyPress(num) {
+            if (currentPin.length < 4) {
+                currentPin += num;
+                renderPinDots();
+            }
+        }
+
+        function keyClear() {
+            currentPin = "";
+            renderPinDots();
+        }
+
+        function renderPinDots() {
+            const dots = document.getElementById('pinDots');
+            dots.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const dot = document.createElement('div');
+                dot.className = i < currentPin.length ? 'dot active' : 'dot';
+                dots.appendChild(dot);
+            }
+        }
+
+        async function keySubmit() {
+            if (currentPin.length < 4) return;
+
+            try {
+                const r = await fetch('/security/toggle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: currentPin })
+                });
+
+                const res = await r.json();
+                if (res.ok) {
+                    isArmed = res.armed;
+                    updateSecurityUI();
+                    closeKeypad();
+                    playAlertSound(isArmed ? 1000 : 500, 200);
+                } else {
+                    // PIN Incorrecto (animacion error en dots?)
+                    const dots = document.getElementById('pinDots');
+                    dots.classList.add('error-shake');
+                    setTimeout(() => {
+                        dots.classList.remove('error-shake');
+                        keyClear();
+                    }, 500);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function updateSecurityStatus() {
+            try {
+                const r = await fetch('/security/status');
+                const res = await r.json();
+                isArmed = res.armed;
+                updateSecurityUI();
+            } catch (e) { }
+        }
+
+        // --- Gestión de PIN ---
+        function openPinChange() {
+            closeKeypad();
+            document.getElementById('oldPin').value = "";
+            document.getElementById('newPin').value = "";
+            document.getElementById('pinChangeStatus').innerText = "";
+            document.getElementById('pinChangeModal').classList.add('show');
+        }
+
+        function closePinChange() {
+            document.getElementById('pinChangeModal').classList.remove('show');
+        }
+
+        async function submitPinChange() {
+            const oldPin = document.getElementById('oldPin').value;
+            const newPin = document.getElementById('newPin').value;
+            const status = document.getElementById('pinChangeStatus');
+
+            if (oldPin.length !== 4 || newPin.length !== 4) {
+                status.style.color = "var(--danger)";
+                status.innerText = "El PIN debe tener 4 números";
+                return;
+            }
+
+            try {
+                const r = await fetch('/security/change_pin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ oldPin, newPin })
+                });
+
+                const res = await r.json();
+                if (res.ok) {
+                    status.style.color = "var(--secondary)";
+                    status.innerText = "✅ PIN cambiado con éxito";
+                    setTimeout(closePinChange, 2000);
+                } else {
+                    status.style.color = "var(--danger)";
+                    status.innerText = "❌ PIN actual incorrecto";
+                }
+            } catch (e) {
+                status.innerText = "Error de conexión";
+            }
+        }
+
+        function updateSecurityUI() {
+            const btn = document.getElementById('securityBtn');
+            const wrapper = document.getElementById('securityIconWrapper');
+            const text = document.getElementById('securityText');
+            // Asegurar que getIcon existe (está en script.js)
+            const getIconFn = window.getIcon || (name => name);
+
+            if (isArmed) {
+                btn.className = 'security-fab armed';
+                wrapper.innerHTML = getIconFn('lock');
+                if (text) text.innerText = "ALARMA ENCENDIDA";
+            } else {
+                btn.className = 'security-fab disarmed';
+                wrapper.innerHTML = getIconFn('lock_open');
+                if (text) text.innerText = "ALARMA APAGADA";
+            }
+        }
+
+        setInterval(async () => {
+            await syncState();
+            await updateSecurityStatus();
+            checkAlerts();
+        }, 5000);
+
+        // --- Gestión de Reglas ---
+        async function openRulesModal() {
+            document.getElementById('rulesModal').classList.add('show');
+            loadRules();
+
+            // Llenar selects
+            const sensorSelect = document.getElementById('ruleSensor');
+            const actuatorSelect = document.getElementById('ruleActuator');
+            sensorSelect.innerHTML = '<option value="">Seleccionar Sensor...</option>';
+            actuatorSelect.innerHTML = '<option value="">Acción: Seleccionar Destino...</option>';
+            actuatorSelect.innerHTML += '<option value="notify">📩 Enviar Notificación</option>';
+
+            devices.forEach(d => {
+                const opt = `<option value="${d.id}">${d.name} (${d.type})</option>`;
+                if (['pir', 'door', 'dht22', 'dht11', 'bh1750', 'ds18b20', 'mq2', 'mq135', 'rain'].includes(d.type)) {
+                    sensorSelect.innerHTML += opt;
+                }
+                if (['relay', 'led', 'buzzer', 'servo', 'pwm-dc', 'neopixel'].includes(d.type)) {
+                    actuatorSelect.innerHTML += opt;
+                }
+            });
+            updateRuleActionInput();
+        }
+
+        function updateRuleActionInput() {
+            const dest = document.getElementById('ruleActuator').value;
+            const container = document.getElementById('ruleActionContainer');
+            if (dest === 'notify') {
+                container.innerHTML = '<input id="ruleActionValue" class="input" type="text" placeholder="Mensaje de alerta">';
+            } else if (dest) {
+                const dev = devices.find(d => d.id === dest);
+                if (dev && ['relay', 'led'].includes(dev.type)) {
+                    container.innerHTML = `
+                        <select id="ruleActionValue" class="input">
+                            <option value="1">Encender</option>
+                            <option value="0">Apagar</option>
+                        </select>
+                    `;
+                } else {
+                    container.innerHTML = '<input id="ruleActionValue" class="input" type="number" placeholder="Valor (0-255)">';
+                }
+            } else {
+                container.innerHTML = '<input id="ruleActionValue" class="input" type="number" placeholder="Primero elige destino" disabled>';
+            }
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rulesModal').classList.remove('show');
+        }
+
+        async function loadRules() {
+            try {
+                const r = await fetch('/rules/list');
+                const rules = await r.json();
+                const list = document.getElementById('rulesList');
+                list.innerHTML = rules.length ? '' : '<p style="text-align:center; color:var(--text-muted);">No hay reglas configuradas</p>';
+
+                rules.forEach(rule => {
+                    const row = document.createElement('div');
+                    row.style = 'background:var(--bg-primary); border-radius:8px; padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; border-left:4px solid var(--primary);';
+
+                    const s = devices.find(d => d.id === rule.sensor) || { name: rule.sensor };
+                    let actionDesc = rule.actVal;
+                    if (rule.target === 'notify') {
+                        actionDesc = `Notificar: "${rule.actVal}"`;
+                    } else {
+                        const a = devices.find(d => d.id === rule.target) || { name: rule.target };
+                        actionDesc = `${a.name} ➡ ${rule.actVal === '1' ? 'ON' : rule.actVal === '0' ? 'OFF' : rule.actVal}`;
+                    }
+
+                    row.innerHTML = `
+                        <div style="font-size:13px; color:var(--text-primary);">
+                            <div style="font-weight:600; color:var(--primary); margin-bottom:2px;">${rule.sensor ? s.name : 'Sensor'} ${rule.cond} ${rule.val}</div>
+                            <div style="opacity:0.8;">${actionDesc}</div>
+                        </div>
+                        <button class="btn-danger" style="padding:6px; min-width:32px; height:32px; display:flex; align-items:center; justify-content:center;" onclick="deleteRule('${rule.id}')">
+                            ${getIcon('delete', 16)}
+                        </button>
+                    `;
+                    list.appendChild(row);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveRule() {
+            const condMap = { gt: '>', lt: '<', eq: '==' };
+            const sensor = document.getElementById('ruleSensor').value;
+            const cond = condMap[document.getElementById('ruleCondition').value];
+            const val = parseFloat(document.getElementById('ruleValue').value);
+            const target = document.getElementById('ruleActuator').value;
+            const actVal = document.getElementById('ruleActionValue').value;
+
+            if (!sensor || !target || isNaN(val)) {
+                alert("Completa todos los campos");
+                return;
+            }
+
+            const rule = {
+                name: "Regla " + Date.now(),
+                sensor: sensor,
+                cond: cond,
+                val: val,
+                target: target,
+                actVal: actVal
+            };
+
+            try {
+                const r = await fetch('/rules/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(rule)
+                });
+                if (r.ok) {
+                    loadRules();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteRule(id) {
+            try {
+                await fetch('/rules/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                loadRules();
+            } catch (e) { console.error(e); }
+        }
+
+    </script>
+</body>
+
+</html>

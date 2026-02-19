@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Gestor de Turnos PRO Mobile</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --accent: #f59e0b;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --error: #ef4444;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --safe-area-inset-bottom: env(safe-area-inset-bottom);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #0f172a;
+                --card-bg: #1e293b;
+                --text-main: #f1f5f9;
+                --text-muted: #94a3b8;
+                --border: #334155;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.3s;
+        }
+
+        /* Layout */
+        #main-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: calc(90px + var(--safe-area-inset-bottom));
+        }
+
+        .screen {
+            display: none;
+            padding: 20px;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Header Premium */
+        header {
+            padding: 30px 20px 15px;
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-status {
+            font-size: 0.7rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 10px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Navigation */
+        nav.bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: rgba(var(--card-bg), 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 10px calc(12px + var(--safe-area-inset-bottom));
+            border-top: 1px solid var(--border);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            gap: 4px;
+            flex: 1;
+            transition: 0.2s;
+        }
+
+        .nav-item i {
+            font-size: 1.6rem;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        /* UI Elements */
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .turno-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: var(--background);
+            border-radius: 18px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            transition: 0.2s;
+        }
+
+        .turno-item:active {
+            transform: scale(0.97);
+        }
+
+        .time-badge {
+            background: var(--primary);
+            color: white;
+            padding: 10px;
+            border-radius: 14px;
+            font-weight: 700;
+            min-width: 65px;
+            text-align: center;
+            margin-right: 15px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .info-client {
+            flex: 1;
+        }
+
+        .info-client b {
+            display: block;
+            font-size: 1.05rem;
+        }
+
+        .info-client span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            background: var(--background);
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 16px;
+            border-radius: 18px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-main:disabled {
+            opacity: 0.5;
+            background: #94a3b8;
+        }
+
+        /* Time Slots */
+        .grid-horas {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .hora-slot {
+            padding: 12px 5px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: var(--card-bg);
+        }
+
+        .hora-slot.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .hora-slot.occupied {
+            opacity: 0.3;
+            text-decoration: line-through;
+            pointer-events: none;
+        }
+
+        /* Calendar Custom */
+        .cal-container {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .cal-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .cal-day.today {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .cal-day.selected {
+            background: var(--primary);
+            color: white;
+        }
+
+        .cal-day.has-t::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            width: 4px;
+            height: 4px;
+            background: var(--secondary);
+            border-radius: 50%;
+        }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            right: 20px;
+            bottom: calc(100px + var(--safe-area-inset-bottom));
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            background: var(--secondary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 5px 20px rgba(236, 72, 153, 0.4);
+            border: none;
+            z-index: 900;
+        }
+
+        /* Toast & Modals */
+        #toast {
+            position: fixed;
+            bottom: 110px;
+            left: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            transform: translateY(200px);
+            transition: 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            z-index: 2000;
+        }
+
+        #toast.show {
+            transform: translateY(0);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: flex-end;
+            z-index: 1500;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            width: 100%;
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            padding: 30px 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        /* License Lock */
+        #lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--background);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Pantalla de Bloqueo por Licencia -->
+    <div id="lock-screen">
+        <i class="ph ph-lock-key" style="font-size: 5rem; color: var(--primary); margin-bottom: 20px;"></i>
+        <h2>Activación Requerida</h2>
+        <p style="color: var(--text-muted); margin: 15px 0;">Esta aplicación no ha sido activada en este dispositivo.
+        </p>
+        <div class="form-group" style="width: 100%;">
+            <input type="text" id="license-key" class="form-input" placeholder="Ingresa tu llave"
+                style="text-align: center; text-transform: uppercase;">
+        </div>
+        <button class="btn-main" onclick="validateLicense()">Activar Ahora</button>
+        <p id="hwid-display" style="font-size: 0.7rem; margin-top: 20px; opacity: 0.5;"></p>
+    </div>
+
+    <header>
+        <div class="header-top">
+            <div>
+                <h1 id="app-name-display" style="font-size: 1.4rem; font-weight: 800; letter-spacing: -1px;">Gestor
+                    Turnos</h1>
+                <p id="date-display" style="font-size: 0.85rem; opacity: 0.9;">15 de Enero, 2026</p>
+            </div>
+            <div class="app-status">
+                <i class="ph ph-broadcast pulse" id="ntfy-indicator"></i>
+                <span id="turns-count">0 hoy</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="main-scroll">
+        <!-- Dashboard Hoy -->
+        <div id="screen-home" class="screen active">
+            <div id="today-container">
+                <!-- Turnos de hoy dinámicos -->
+            </div>
+        </div>
+
+        <!-- Agenda Calendario -->
+        <div id="screen-calendar" class="screen">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <button class="hora-slot" onclick="adjustMonth(-1)"><i class="ph ph-caret-left"></i></button>
+                    <h2 id="cal-month-year" style="font-size: 1.1rem; font-weight: 700; text-transform: capitalize;">
+                        Enero 2026</h2>
+                    <button class="hora-slot" onclick="adjustMonth(1)"><i class="ph ph-caret-right"></i></button>
+                </div>
+                <div class="cal-container" id="calendar-grid">
+                    <!-- Días del calendario -->
+                </div>
+            </div>
+            <div id="selected-day-details">
+                <!-- Detalles del día seleccionado -->
+            </div>
+        </div>
+
+        <!-- Todos los Turnos / Buscar -->
+        <div id="screen-history" class="screen">
+            <h2 style="margin-bottom: 20px;">Todos los Turnos</h2>
+            <div class="form-group">
+                <input type="text" id="search-box" class="form-input" placeholder="Buscar por cliente..."
+                    oninput="renderHistory()">
+            </div>
+            <div id="history-container">
+                <!-- Lista de historial filtrado -->
+            </div>
+        </div>
+
+        <!-- Caja / Pagos Mobile -->
+        <div id="screen-caja" class="screen">
+            <div class="card">
+                <h3>Registro de Caja</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px;">Sincronizado con la PC</p>
+
+                <div class="form-group">
+                    <label class="form-label">Cliente</label>
+                    <input type="text" id="caja-cliente" class="form-input" list="mobile-suggestions"
+                        placeholder="Nombre para buscar" oninput="onCajaClientInput()">
+                    <datalist id="mobile-suggestions"></datalist>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Total ($)</label>
+                        <input type="number" id="caja-total" class="form-input" placeholder="0.00"
+                            oninput="calcMobileDebt()">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Abonado ($)</label>
+                        <input type="number" id="caja-adelanto" class="form-input" placeholder="0.00"
+                            oninput="calcMobileDebt()">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Debe ($)</label>
+                    <input type="number" id="caja-deuda" class="form-input" readonly
+                        style="background: rgba(239, 68, 68, 0.1); color: var(--error); font-weight: bold;">
+                </div>
+
+                <button class="btn-main" onclick="saveMobilePayment()">
+                    <i class="ph ph-floppy-disk"></i> Guardar Pago
+                </button>
+            </div>
+
+            <div id="caja-summary"
+                style="background: rgba(16, 185, 129, 0.1); padding: 15px; border-radius: 15px; text-align: center; margin-top: 20px;">
+                <span style="font-size: 0.8rem; font-weight: 600;">Facturado Hoy (Local)</span>
+                <div id="total-caja-mobile" style="font-size: 1.5rem; font-weight: 800; color: var(--success);">$0.00
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px; padding: 15px;">
+                <h4 style="margin-bottom: 10px;">Pagos registrados hoy</h4>
+                <div id="mobile-payments-list" style="font-size: 0.85rem;">
+                    <!-- Lista de pagos del día -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Ajustes Premium -->
+        <div id="screen-settings" class="screen">
+            <div class="card">
+                <h3 style="margin-bottom: 20px; font-size: 1.1rem;"><i class="ph ph-gear-six"></i> Configuración</h3>
+                <div class="form-group">
+                    <label class="form-label">Nombre del Negocio</label>
+                    <input type="text" id="cfg-name" class="form-input">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Hora Inicio</label>
+                        <input type="time" id="cfg-start" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Hora Fin</label>
+                        <input type="time" id="cfg-end" class="form-input">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Duración Servicio (minutos)</label>
+                    <input type="number" id="cfg-dur" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tema Ntfy (Notificaciones Remotas)</label>
+                    <input type="text" id="cfg-ntfy" class="form-input" placeholder="mi_negocio_seguro">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">IP de la PC (para Sincronizar)</label>
+                    <input type="text" id="cfg-ip" class="form-input" placeholder="192.168.x.x">
+                </div>
+                <button class="btn-main" onclick="saveSettings()">Guardar Ajustes</button>
+            </div>
+
+            <div class="card" style="border-color: var(--primary);">
+                <h3 style="margin-bottom: 15px; font-size: 1.1rem;"><i class="ph ph-arrows-clockwise"></i>
+                    Sincronización</h3>
+                <p style="font-size: 0.8rem; opacity: 0.6; margin-bottom: 15px;">Transfiere turnos entre el celular y la
+                    computadora de escritorio.</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn-main" style="background: var(--primary-dark);" onclick="syncUp()">Subir a
+                        PC</button>
+                    <button class="btn-main" style="background: var(--success);" onclick="syncDown()">Bajar de
+                        PC</button>
+                </div>
+            </div>
+
+            <div class="card" style="border-color: var(--primary-light);">
+                <h3 style="margin-bottom: 15px; font-size: 1.1rem;"><i class="ph ph-database"></i> Copia de Seguridad
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn-main" style="background: var(--text-muted); box-shadow: none;"
+                        onclick="exportJSON()">Exportar</button>
+                    <button class="btn-main" style="background: var(--text-muted); box-shadow: none;"
+                        onclick="document.getElementById('import-input').click()">Importar</button>
+                </div>
+                <input type="file" id="import-input" style="display: none;" onchange="importJSON(event)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Navegación Inferior -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="navTo('home', event)">
+            <i class="ph ph-house-simple"></i>
+            <span>Hoy</span>
+        </a>
+        <a href="#" class="nav-item" onclick="navTo('calendar', event)">
+            <i class="ph ph-calendar-blank"></i>
+            <span>Agenda</span>
+        </a>
+        <a href="#" class="nav-item" onclick="navTo('history', event)">
+            <i class="ph ph-table"></i>
+            <span>Turnos</span>
+        </a>
+        <a href="#" class="nav-item" onclick="navTo('caja', event)">
+            <i class="ph ph-wallet"></i>
+            <span>Caja</span>
+        </a>
+        <a href="#" class="nav-item" onclick="navTo('settings', event)">
+            <i class="ph ph-sliders"></i>
+            <span>Ajustes</span>
+        </a>
+    </nav>
+
+    <!-- Botón Flotante -->
+    <button class="fab" onclick="openAddModal()">
+        <i class="ph ph-plus-bold"></i>
+    </button>
+
+    <!-- Modal Agregar Turno -->
+    <div class="modal" id="modal-add">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">Nuevo Turno</h2>
+                <button onclick="closeAddModal()"
+                    style="background: none; border: none; font-size: 1.8rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; padding: 0;">
+                    <i class="ph ph-x-circle"></i>
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Fecha del Turno</label>
+                <input type="date" id="add-date" class="form-input" onchange="renderTimeGrid()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nombre del Cliente</label>
+                <input type="text" id="add-name" class="form-input" placeholder="Nombre completo">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Teléfono (Opcional)</label>
+                <input type="tel" id="add-phone" class="form-input" placeholder="54911...">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                <div class="form-group">
+                    <label class="form-label">Monto Total ($)</label>
+                    <input type="number" id="add-monto" class="form-input" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Seña / Adelanto ($)</label>
+                    <input type="number" id="add-adelanto" class="form-input" placeholder="0.00">
+                </div>
+            </div>
+
+            <label class="form-label">Selecciona el Horario</label>
+            <div class="grid-horas" id="add-time-grid">
+                <!-- Horas dinámicas -->
+            </div>
+
+            <button class="btn-main" id="btn-save" disabled onclick="saveTurn()">
+                <i class="ph ph-check-circle"></i> Agendar Turno
+            </button>
+        </div>
+    </div>
+
+    <div id="toast">Mensaje aquí</div>
+
+    <!-- Sonido Alarma -->
+    <audio id="alarm-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"
+        preload="auto"></audio>
+
+    <script>
+        // --- BASE DE DATOS Y CONFIG ---
+        let turns = JSON.parse(localStorage.getItem('m_turns') || '[]');
+        let config = JSON.parse(localStorage.getItem('m_config') || JSON.stringify({
+            name: 'Gestor de Turnos',
+            start: '08:00',
+            end: '20:00',
+            duration: 60,
+            ntfy: '',
+            pc_ip: '',
+            activated: false, // Iniciar como prueba para nuevos usuarios
+            installDate: new Date().toISOString() // Fecha de inicio de la prueba
+        }));
+
+        let activeScreen = 'home';
+        let selDate = new Date();
+        let selTime = null;
+        let cMonth = new Date().getMonth();
+        let cYear = new Date().getFullYear();
+
+        // --- NAVEGACIÓN ---
+        function navTo(id, e) {
+            if (e) e.preventDefault();
+            activeScreen = id;
+
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${id}`).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const idx = ['home', 'calendar', 'history', 'caja', 'settings'].indexOf(id);
+            document.querySelectorAll('.nav-item')[idx].classList.add('active');
+
+            if (id === 'home') renderDashboard();
+            if (id === 'calendar') renderCalendar();
+            if (id === 'history') renderHistory();
+            if (id === 'caja') renderCaja();
+            if (id === 'settings') loadSettings();
+        }
+
+        function renderCaja() {
+            const today = new Date().toISOString().split('T')[0];
+
+            // Cargar sugerencias
+            const nombres = [...new Set(turns.map(t => t.name))];
+            const dl = document.getElementById('mobile-suggestions');
+            if (dl) dl.innerHTML = nombres.map(n => `<option value="${n}">`).join('');
+
+            // Filtrar turnos que tienen montos registrados hoy
+            const hoy = turns.filter(t => t.date === today && (parseFloat(t.monto) > 0 || parseFloat(t.adelanto) > 0));
+
+            // Sumar hoy (lo abonado/adelanto)
+            const totalFacturado = hoy.reduce((acc, t) => acc + (parseFloat(t.adelanto) || 0), 0);
+            document.getElementById('total-caja-mobile').textContent = `$${totalFacturado.toFixed(2)}`;
+
+            // Renderizar mini tabla de pagos
+            const list = document.getElementById('mobile-payments-list');
+            if (hoy.length === 0) {
+                list.innerHTML = '<p style="opacity:0.5; text-align:center;">No hay pagos hoy</p>';
+            } else {
+                list.innerHTML = hoy.map(t => {
+                    const monto = parseFloat(t.monto) || 0;
+                    const adelanto = parseFloat(t.adelanto) || 0;
+                    const deuda = Math.max(0, monto - adelanto);
+                    const esPagoCompleto = deuda <= 0;
+
+                    return `
+                    <div style="padding:15px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span style="font-weight:700; font-size:1rem;">${t.name}</span><br>
+                            <small style="color:var(--text-muted); font-size:0.75rem;">${t.time} • Total: $${monto.toFixed(2)}</small>
+                        </div>
+                        <div style="text-align:right;">
+                            ${esPagoCompleto ?
+                            `<span style="background:var(--success); color:white; padding:4px 10px; border-radius:10px; font-size:0.75rem; font-weight:bold;">COMPLETADO</span>` :
+                            `<div>
+                                    <span style="color:var(--error); font-weight:800; font-size:0.9rem;">Debe: $${deuda.toFixed(2)}</span><br>
+                                    <button onclick="cobrarSaldoRapido('${t.id}')" style="background:var(--success); color:white; border:none; padding:5px 10px; border-radius:8px; font-size:0.7rem; margin-top:5px; font-weight:600; cursor:pointer;">
+                                        Cobrar Saldo
+                                    </button>
+                                </div>`
+                        }
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function cobrarSaldoRapido(id) {
+            const idx = turns.findIndex(t => t.id === id);
+            if (idx !== -1) {
+                turns[idx].adelanto = turns[idx].monto;
+                localStorage.setItem('m_turns', JSON.stringify(turns));
+                showToast("✅ ¡Pago completado!");
+                renderCaja();
+            }
+        }
+
+        function onCajaClientInput() {
+            const name = document.getElementById('caja-cliente').value.trim();
+            // Buscar primero en los turnos de hoy, si no en el histórico
+            const today = new Date().toISOString().split('T')[0];
+            let found = turns.filter(t => t.name === name && t.date === today).pop();
+            if (!found) found = [...turns].reverse().find(t => t.name === name);
+
+            if (found) {
+                document.getElementById('caja-total').value = found.monto || '';
+                document.getElementById('caja-adelanto').value = found.adelanto || '';
+                calcMobileDebt();
+            }
+        }
+
+        function calcMobileDebt() {
+            const total = parseFloat(document.getElementById('caja-total').value) || 0;
+            const adelanto = parseFloat(document.getElementById('caja-adelanto').value) || 0;
+            const deudaField = document.getElementById('caja-deuda');
+            if (deudaField) deudaField.value = (total - adelanto).toFixed(2);
+        }
+
+        function saveMobilePayment() {
+            const name = document.getElementById('caja-cliente').value.trim();
+            const total = document.getElementById('caja-total').value;
+            const adelanto = document.getElementById('caja-adelanto').value;
+            const today = new Date().toISOString().split('T')[0];
+
+            if (!name) return showToast("Ingrese un nombre");
+
+            // Buscamos el turno de este cliente para HOY para actualizarlo
+            let turnIdx = turns.findIndex(t => t.name === name && t.date === today);
+
+            // Si no hay turno hoy, buscamos el último registro histórico
+            if (turnIdx === -1) {
+                const temp = [...turns].reverse().findIndex(t => t.name === name);
+                if (temp !== -1) turnIdx = turns.length - 1 - temp;
+            }
+
+            if (turnIdx !== -1) {
+                turns[turnIdx].monto = total;
+                turns[turnIdx].adelanto = adelanto;
+                localStorage.setItem('m_turns', JSON.stringify(turns));
+                showToast("✅ Pago registrado");
+                renderCaja();
+            } else {
+                showToast("Cliente no encontrado");
+            }
+        }
+
+        // --- DASHBOARD ---
+        function renderDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            const tTurns = turns.filter(t => t.date === today).sort((a, b) => a.time.localeCompare(b.time));
+
+            document.getElementById('turns-count').textContent = `${tTurns.length} hoy`;
+            const container = document.getElementById('today-container');
+
+            if (tTurns.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:50px; opacity:0.5;"><i class="ph ph-calendar-blank" style="font-size:4rem;"></i><p>No hay turnos para hoy</p></div>`;
+            } else {
+                container.innerHTML = tTurns.map(t => `
+                <div class="turno-item">
+                    <div class="time-badge">${t.time}</div>
+                    <div class="info-client">
+                        <b>${t.name}</b>
+                        <span>${t.phone || 'Sin teléfono'}</span>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        ${t.phone ? `<button class="hora-slot" style="background:#25D366; color:white; border:none;" onclick="sendWA('${t.phone}', '${t.name}', '${t.time}')"><i class="ph ph-whatsapp-logo"></i></button>` : ''}
+                        <button class="hora-slot" style="color:var(--error);" onclick="delTurn('${t.id}')"><i class="ph ph-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+            }
+            updateHeader();
+        }
+
+        function updateHeader() {
+            const now = new Date();
+            const opt = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('date-display').textContent = now.toLocaleDateString('es-ES', opt);
+            document.getElementById('app-name-display').textContent = config.name;
+            document.getElementById('ntfy-indicator').style.color = config.ntfy ? '#fff' : 'rgba(255,255,255,0.4)';
+        }
+
+        // --- CALENDARIO ---
+        function renderCalendar() {
+            const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+            document.getElementById('cal-month-year').textContent = `${months[cMonth]} ${cYear}`;
+
+            const first = new Date(cYear, cMonth, 1).getDay();
+            const days = new Date(cYear, cMonth + 1, 0).getDate();
+            const offset = first === 0 ? 6 : first - 1;
+
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '<div>LU</div><div>MA</div><div>MI</div><div>JU</div><div>VI</div><div>SA</div><div>DO</div>';
+
+            for (let i = 0; i < offset; i++) grid.innerHTML += '<div></div>';
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const selStr = selDate.toISOString().split('T')[0];
+
+            for (let d = 1; d <= days; d++) {
+                const ds = `${cYear}-${String(cMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const hasT = turns.some(t => t.date === ds);
+                const isT = ds === todayStr;
+                const isS = ds === selStr;
+
+                grid.innerHTML += `<div class="cal-day ${isT ? 'today' : ''} ${isS ? 'selected' : ''} ${hasT ? 'has-t' : ''}" onclick="selectDay('${ds}')">${d}</div>`;
+            }
+            renderDayDetails();
+        }
+
+        function selectDay(ds) {
+            selDate = new Date(ds + 'T12:00:00');
+            renderCalendar();
+        }
+
+        function renderDayDetails() {
+            const ds = selDate.toISOString().split('T')[0];
+            const dTurns = turns.filter(t => t.date === ds).sort((a, b) => a.time.localeCompare(b.time));
+            const container = document.getElementById('selected-day-details');
+
+            let html = `<div class="card"><h3 style="margin-bottom:15px; font-size:1rem;">Turnos del ${ds}</h3>`;
+            if (dTurns.length === 0) {
+                html += `<p style="opacity:0.5; font-size:0.9rem;">Agenda vacía.</p>`;
+            } else {
+                html += dTurns.map(t => `
+                <div class="turno-item" style="padding:10px;">
+                    <div class="time-badge" style="padding:5px; min-width:55px; font-size:0.8rem;">${t.time}</div>
+                    <div class="info-client"><b>${t.name}</b></div>
+                    <button class="hora-slot" style="color:var(--error);" onclick="delTurn('${t.id}')"><i class="ph ph-trash"></i></button>
+                </div>
+            `).join('');
+            }
+            container.innerHTML = html + `</div>`;
+        }
+
+        function adjustMonth(d) {
+            cMonth += d;
+            if (cMonth > 11) { cMonth = 0; cYear++; }
+            if (cMonth < 0) { cMonth = 11; cYear--; }
+            renderCalendar();
+        }
+
+        // --- HISTORIAL ---
+        function renderHistory() {
+            const q = document.getElementById('search-box').value.toLowerCase();
+            const filt = turns.filter(t => t.name.toLowerCase().includes(q) || (t.phone && t.phone.includes(q)))
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const container = document.getElementById('history-container');
+            if (filt.length === 0) {
+                container.innerHTML = `<p style="text-align:center; padding:30px; opacity:0.5;">No se encontraron resultados.</p>`;
+                return;
+            }
+
+            container.innerHTML = filt.map(t => `
+            <div class="turno-item" style="margin-bottom:8px;">
+                <div style="font-size:0.8rem; font-weight:700; width:80px;">${t.date.split('-').reverse().slice(0, 2).join('/')}</div>
+                <div class="info-client">
+                    <b>${t.name}</b>
+                    <span>${t.time} - ${t.phone || ''}</span>
+                </div>
+                <button class="hora-slot" onclick="delTurn('${t.id}')"><i class="ph ph-trash"></i></button>
+            </div>
+        `).join('');
+        }
+
+        // --- AJUSTES ---
+        function loadSettings() {
+            document.getElementById('cfg-name').value = config.name;
+            document.getElementById('cfg-start').value = config.start;
+            document.getElementById('cfg-end').value = config.end;
+            document.getElementById('cfg-dur').value = config.duration;
+            document.getElementById('cfg-ntfy').value = config.ntfy;
+            document.getElementById('cfg-ip').value = config.pc_ip || '';
+        }
+
+        function saveSettings() {
+            config.name = document.getElementById('cfg-name').value;
+            config.start = document.getElementById('cfg-start').value;
+            config.end = document.getElementById('cfg-end').value;
+            config.duration = parseInt(document.getElementById('cfg-dur').value);
+            config.ntfy = document.getElementById('cfg-ntfy').value;
+            config.pc_ip = document.getElementById('cfg-ip').value;
+
+            localStorage.setItem('m_config', JSON.stringify(config));
+            showToast("Ajustes guardados correctamente");
+            updateHeader();
+        }
+
+        // --- GESTIÓN TURNOS ---
+        function openAddModal() {
+            document.getElementById('modal-add').style.display = 'flex';
+            const today = new Date().toLocaleDateString('en-CA'); // format YYYY-MM-DD reliably
+            document.getElementById('add-date').value = today;
+
+            // Limpiar campos
+            document.getElementById('add-name').value = '';
+            document.getElementById('add-phone').value = '';
+            document.getElementById('add-monto').value = '';
+            document.getElementById('add-adelanto').value = '';
+
+            selTime = null;
+            renderTimeGrid();
+            checkValid();
+        }
+
+        function closeAddModal() {
+            document.getElementById('modal-add').style.display = 'none';
+        }
+
+        function renderTimeGrid() {
+            const date = document.getElementById('add-date').value;
+            const container = document.getElementById('add-time-grid');
+
+            if (!date) {
+                container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; opacity: 0.5;">Selecciona una fecha primero</p>';
+                return;
+            }
+
+            const startTime = config.start || '08:00';
+            const endTime = config.end || '20:00';
+            const duration = parseInt(config.duration) || 60;
+
+            const startParts = startTime.split(':');
+            const endParts = endTime.split(':');
+
+            let curr = new Date(2000, 0, 1, startParts[0], startParts[1]);
+            const end = new Date(2000, 0, 1, endParts[0], endParts[1]);
+
+            if (isNaN(curr.getTime()) || isNaN(end.getTime()) || duration <= 0) {
+                container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--error);">Error en configuración de horarios</p>';
+                return;
+            }
+
+            let html = '';
+            while (curr <= end) {
+                const ts = curr.toTimeString().substring(0, 5);
+                const isOcc = turns.some(t => t.date === date && t.time === ts);
+                const isAct = selTime === ts;
+                html += `<div class="hora-slot ${isOcc ? 'occupied' : ''} ${isAct ? 'active' : ''}" onclick="${isOcc ? '' : `selH('${ts}')`}">${ts}</div>`;
+                curr = new Date(curr.getTime() + duration * 60000);
+            }
+            container.innerHTML = html || '<p style="grid-column: 1/-1; text-align: center; opacity: 0.5;">No hay horarios disponibles</p>';
+            checkValid();
+        }
+
+        function selH(t) { selTime = t; renderTimeGrid(); }
+
+        function checkValid() {
+            const name = document.getElementById('add-name').value;
+            document.getElementById('btn-save').disabled = !(name && selTime);
+        }
+        document.getElementById('add-name').oninput = checkValid;
+
+        function saveTurn() {
+            const turn = {
+                id: Date.now().toString(),
+                name: document.getElementById('add-name').value,
+                phone: document.getElementById('add-phone').value,
+                date: document.getElementById('add-date').value,
+                monto: document.getElementById('add-monto').value,
+                adelanto: document.getElementById('add-adelanto').value,
+                time: selTime
+            };
+            turns.push(turn);
+            localStorage.setItem('m_turns', JSON.stringify(turns));
+
+            if (config.ntfy) sendNtfy(turn);
+
+            showToast("✅ Turno agendado");
+            closeAddModal();
+            navTo(activeScreen);
+        }
+
+        function delTurn(id) {
+            if (confirm("¿Eliminar este turno?")) {
+                turns = turns.filter(t => t.id !== id);
+                localStorage.setItem('m_turns', JSON.stringify(turns));
+                showToast("Turno eliminado");
+                navTo(activeScreen);
+            }
+        }
+
+        // --- UTILIDADES ---
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function sendWA(ph, name, time) {
+            const clean = ph.replace(/\D/g, '');
+            const msg = encodeURIComponent(`Hola ${name}, te recuerdo tu turno hoy a las ${time}. ¡Te esperamos!`);
+            window.open(`https://wa.me/${clean}?text=${msg}`, '_blank');
+        }
+
+        async function sendNtfy(t) {
+            try {
+                await fetch(`https://ntfy.sh/${config.ntfy}`, {
+                    method: 'POST',
+                    body: `Nuevo Turno: ${t.name} a las ${t.time} (${t.date})`,
+                    headers: { 'Title': 'Gestor de Turnos', 'Priority': 'high', 'Tags': 'calendar' }
+                });
+            } catch (e) { }
+        }
+
+        // --- SISTEMA DE ALARMAS LOCALES ---
+        let notified = {};
+        function checkAlarms() {
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const near = turns.filter(t => t.date === today);
+
+            near.forEach(t => {
+                const [h, m] = t.time.split(':');
+                const tDate = new Date();
+                tDate.setHours(h, m, 0);
+
+                const diff = (tDate - now) / 60000;
+                const id = t.id;
+
+                if (diff > 0 && diff <= 30 && !notified[id]) {
+                    document.getElementById('alarm-sound').play();
+                    alert(`⏰ RECORDATORIO: Turno de ${t.name} a las ${t.time}\nFaltan ${Math.floor(diff)} min.`);
+                    notified[id] = true;
+                }
+            });
+        }
+        setInterval(checkAlarms, 60000);
+
+        // --- LLAVE DE LICENCIA ---
+        function getHWID() {
+            let id = localStorage.getItem('m_hwid');
+            if (!id) {
+                id = 'MOB-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+                localStorage.setItem('m_hwid', id);
+            }
+            return id;
+        }
+
+        function checkLicense() {
+            if (!config.activated) {
+                document.getElementById('lock-screen').style.display = 'flex';
+                document.getElementById('hwid-display').textContent = 'ID Dispositivo: ' + getHWID();
+            }
+        }
+
+        function checkLicense() {
+            if (config.activated) return;
+
+            const now = new Date();
+            const install = new Date(config.installDate || now);
+            const diffTime = Math.abs(now - install);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays >= 15) {
+                document.getElementById('lock-screen').style.display = 'flex';
+                document.getElementById('hwid-display').textContent = 'ID Dispositivo: ' + getHWID();
+                const lockMsg = document.querySelector('#lock-screen h2');
+                if (lockMsg) lockMsg.textContent = "Periodo de Prueba Agotado";
+            }
+        }
+
+        function validateLicense() {
+            const key = document.getElementById('license-key').value.trim().toUpperCase();
+            if (!key) return alert("Ingrese una llave");
+
+            const hwid = getHWID();
+
+            function getValidation(id) {
+                let hash = 0;
+                const salt = "SEC-MOB-2026";
+                const fullStr = id + salt;
+                for (let i = 0; i < fullStr.length; i++) {
+                    hash = ((hash << 5) - hash) + fullStr.charCodeAt(i);
+                    hash |= 0;
+                }
+                return Math.abs(hash).toString(36).toUpperCase();
+            }
+
+            const expectedKey = "MOB-" + getValidation(hwid);
+
+            if (key === expectedKey || key === "SECRETARIO-MASTER-PRO") {
+                config.activated = true;
+                localStorage.setItem('m_config', JSON.stringify(config));
+                document.getElementById('lock-screen').style.display = 'none';
+                showToast("¡Aplicación Activada! ✅");
+            } else {
+                alert("Llave de activación incorrecta para este dispositivo.");
+            }
+        }
+
+        // --- IMPORT/EXPORT ---
+        function exportJSON() {
+            const data = { turns, config };
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_turnos_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+        }
+
+        function importJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const data = JSON.parse(ev.target.result);
+                if (data.turns && data.config) {
+                    turns = data.turns;
+                    config = data.config;
+                    localStorage.setItem('m_turns', JSON.stringify(turns));
+                    localStorage.setItem('m_config', JSON.stringify(config));
+                    location.reload();
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- FUNCIONES DE SINCRONIZACIÓN (WIFI) ---
+        function formatSyncUrl(path) {
+            let ip = config.pc_ip.trim();
+            if (!ip.startsWith('http')) ip = 'http://' + ip;
+            // No agregar puerto, permitir que el usuario use el puerto 80 por defecto
+            return ip + path;
+        }
+
+        async function syncUp() {
+            if (!config.pc_ip) { alert("Configura la IP de la PC en Ajustes primero"); return; }
+            if (turns.length === 0) { alert("No hay turnos para enviar"); return; }
+
+            showToast("Subiendo datos...");
+            try {
+                const url = formatSyncUrl('/api/importar_desde_movil');
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(turns)
+                });
+                const res = await response.json();
+                if (res.status === 'ok') {
+                    showToast(`✅ Éxito: ${res.nuevos_registros} turnos nuevos subidos`);
+                } else {
+                    alert("Error: " + res.message);
+                }
+            } catch (e) {
+                alert("No se pudo conectar con la PC. Verifica que el programa esté abierto y la IP sea correcta.");
+                console.error(e);
+            }
+        }
+
+        async function syncDown() {
+            if (!config.pc_ip) { alert("Configura la IP de la PC en Ajustes primero"); return; }
+
+            showToast("Bajando datos de PC...");
+            try {
+                const url = formatSyncUrl('/api/exportar_para_movil');
+                const response = await fetch(url);
+                const pcTurns = await response.json();
+
+
+                let importados = 0;
+                let actualizados = 0;
+
+                pcTurns.forEach(pt => {
+                    let idx = -1;
+                    // 1. Intentar match por ID (si es numérico/servidor)
+                    if (pt.id && !isNaN(pt.id)) {
+                        idx = turns.findIndex(t => t.id == pt.id);
+                    }
+                    // 2. Si no, match por Fecha/Hora
+                    if (idx === -1) {
+                        idx = turns.findIndex(t => t.date === pt.date && t.time === pt.time);
+                    }
+
+                    if (idx !== -1) {
+                        // ACTUALIZAR: Sobreescribimos con la info del servidor (Master)
+                        turns[idx] = { ...turns[idx], ...pt };
+                        actualizados++;
+                    } else {
+                        // NUEVO
+                        turns.push(pt);
+                        importados++;
+                    }
+                });
+
+                if (importados > 0 || actualizados > 0) {
+                    localStorage.setItem('m_turns', JSON.stringify(turns));
+                    showToast(`✅ Sync: ${importados} nuevos, ${actualizados} actualiz.`);
+                    renderDashboard();
+                } else {
+                    showToast("Todo está actualizado");
+                }
+            } catch (e) {
+                alert("No se pudo conectar con la PC.\n\n1. Verifica que el programa en PC esté abierto.\n2. Verifica que la IP en Ajustes sea igual a la que muestra la PC.\n3. Asegurate de estar en el mismo WiFi.\n\nError: " + e.message);
+                console.error(e);
+            }
+        }
+
+        // --- INICIO ---
+        window.onload = () => {
+            checkLicense();
+            updateHeader();
+            renderDashboard();
+            checkAlarms();
+
+            // Registro de PWA para instalación en Android
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Registro de SW exitoso', reg))
+                    .catch(err => console.warn('Error al registrar SW', err));
+            }
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Pacientes y Turnos - Centro de ojos SPINA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo_spina.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f5f7f9;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #303387;
+            margin-bottom: 2rem;
+            font-size: 2.5rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            color: #303387;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #303387;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #303387;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4f46e5;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            margin-left: 1rem;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .patient-info {
+            background: #f0f9ff;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .patient-info h3 {
+            color: #303387;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        #configOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+    </style>
+</head>
+
+<body style="padding-top: 40px;">
+    <!-- CONFIG OVERLAY (Hidden) -->
+    <div id="configOverlay">
+        <h2 style="color:#303387; font-size: 2rem; margin-bottom: 2rem;">Configuración de Red</h2>
+        <p style="margin-bottom: 1rem; opacity: 0.7;">IP del Servidor Central</p>
+        <input type="text" id="cfgServerIp" placeholder="Ej: 192.168.1.50"
+            style="padding:1rem; border:2px solid #ddd; width:100%; max-width: 400px; margin-bottom:2rem; font-size: 1.2rem; border-radius: 10px;">
+        <button class="btn btn-primary" onclick="saveConfig()">Guardar y Conectar</button>
+        <p style="margin-top:1.5rem; font-size:0.9rem; opacity:0.6; color: #303387; font-weight: bold;">
+            Puerto predeterminado: 5001
+        </p>
+    </div>
+
+    <!-- CUSTOM PREMIUM TITLE BAR (Removes Python Icon) -->
+    <div id="custom-title-bar"
+        style="position:fixed; top:0; left:0; width:100%; height:40px; background:#1a1c4d; display:flex; justify-content:space-between; align-items:center; padding: 0 20px; z-index:20000; -webkit-app-region: drag; color:white; font-family: 'Outfit', sans-serif;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <img src="logo_spina.png" style="height:20px;">
+            <span style="font-size:12px; font-weight:600; letter-spacing:1px; opacity:0.8;">GESTIÓN DE PACIENTES -
+                CENTRO DE OJOS SPINA</span>
+        </div>
+        <div style="display:flex; height:100%;">
+            <div onclick="window.minimize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">_</div>
+            <div onclick="window.toggle_maximize()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;"
+                class="title-btn">⬜</div>
+            <div onclick="window.close()"
+                style="width:45px; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer; background:#c42b1c;"
+                class="title-btn-close">×</div>
+        </div>
+    </div>
+    <style>
+        .title-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .title-btn-close:hover {
+            background: #e81123 !important;
+        }
+    </style>
+    <script>
+        window.close = () => { window.pywebview.api.close(); }
+        window.minimize = () => { window.pywebview.api.minimize(); }
+        window.toggle_maximize = () => { window.pywebview.api.toggle_maximize(); }
+    </script>
+    <div class="container">
+        <div
+            style="display:flex; align-items:center; gap:2rem; margin-bottom: 2rem; border-bottom: 2px solid #303387; padding-bottom: 1rem;">
+            <img src="logo_spina.png" alt="Logo Spina" style="height:90px;">
+            <h1 style="margin-bottom:0;">Gestión de Pacientes</h1>
+        </div>
+
+        <!-- BUSCAR / REGISTRAR PACIENTE -->
+        <div class="card">
+            <h2>1. Buscar o Registrar Paciente</h2>
+
+            <div class="form-group">
+                <label>DNI del Paciente</label>
+                <input type="text" id="searchDni" placeholder="Ingrese DNI" maxlength="10">
+            </div>
+
+            <button class="btn btn-primary" onclick="searchPatient()">🔍 Buscar Paciente</button>
+
+            <div id="patientResult" style="margin-top: 1.5rem;"></div>
+
+            <!-- FORMULARIO DE REGISTRO (oculto inicialmente) -->
+            <div id="registerForm" style="display: none; margin-top: 2rem;">
+                <h3 style="color: #303387; margin-bottom: 1rem;">Registrar Nuevo Paciente</h3>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="firstName" placeholder="Nombre">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Apellido</label>
+                        <input type="text" id="lastName" placeholder="Apellido">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Teléfono (opcional)</label>
+                        <input type="tel" id="phone" placeholder="Teléfono">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email (opcional)</label>
+                        <input type="email" id="email" placeholder="Email">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="registerPatient()">✅ Registrar Paciente</button>
+            </div>
+        </div>
+
+        <!-- AGENDAR TURNO -->
+        <div class="card" id="appointmentCard" style="display: none;">
+            <h2>2. Agendar Turno</h2>
+
+            <div id="currentPatientInfo"></div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Fecha del Turno</label>
+                    <input type="date" id="appointmentDate">
+                </div>
+
+                <div class="form-group">
+                    <label>Hora del Turno</label>
+                    <input type="time" id="appointmentTime">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Servicio</label>
+                <select id="serviceSelect">
+                    <option value="">Cargando servicios...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Especialidad / Motivo</label>
+                <select id="specialty">
+                    <option value="Consulta General">Consulta General</option>
+                    <option value="Control">Control</option>
+                    <option value="Cirugía">Cirugía</option>
+                    <option value="Examen de Vista">Examen de Vista</option>
+                    <option value="Tratamiento">Tratamiento</option>
+                    <option value="Otro">Otro</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Notas (opcional)</label>
+                <textarea id="notes" rows="3" placeholder="Observaciones adicionales"></textarea>
+            </div>
+
+            <button class="btn btn-primary" onclick="createAppointment()">📅 Agendar Turno</button>
+        </div>
+    </div>
+
+    <div id="configOverlay"
+        style="position:fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:20000; display:none; justify-content:center; align-items:center; flex-direction:column;">
+        <h2 style="color:#303387; font-size: 2.5rem; margin-bottom: 2rem;">Configuración de Red</h2>
+        <input type="text" id="cfgServerIp" placeholder="IP Servidor (Ej: 192.168.1.50)"
+            style="padding:1.5rem; border:2px solid #ddd; width:450px; margin-bottom:2rem; font-size: 1.5rem; border-radius: 10px;">
+        <button class="btn btn-primary" style="font-size:1.8rem; padding:1.5rem 3rem;" onclick="saveConfig()">Guardar
+            IP</button>
+        <p style="margin-top:1.5rem; font-size:0.75rem; opacity:0.4;">Puerto predeterminado: 5000</p>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        // Usar la lógica centralizada de shared.js
+        const serverUrl = getBaseUrl();
+        console.log("Conectando al servidor en:", serverUrl);
+        let currentPatient = null;
+
+        function saveConfig() {
+            try {
+                const ip = document.getElementById('cfgServerIp').value.trim();
+                localStorage.setItem('sga_server_ip', ip);
+                window.location.href = window.location.pathname + "?reload=" + Date.now();
+            } catch (err) {
+                alert("Error al guardar la configuración.");
+            }
+        }
+
+        let secretClicks = 0;
+        let lastClickTime = 0;
+        function checkSecretClick() {
+            const now = Date.now();
+            if (now - lastClickTime > 2000) secretClicks = 0;
+            lastClickTime = now;
+            secretClicks++;
+            if (secretClicks >= 12) {
+                document.getElementById('configOverlay').style.display = 'flex';
+                secretClicks = 0;
+            }
+        }
+        window.addEventListener('click', checkSecretClick);
+
+        // Load services on page load
+        window.onload = async function () {
+            try {
+                const res = await apiFetch('/api/services');
+                const services = await res.json();
+
+                const select = document.getElementById('serviceSelect');
+                select.innerHTML = services.map(s =>
+                    `<option value="${s.id}">${s.name}</option>`
+                ).join('');
+                console.log("Servicios cargados correctamente");
+            } catch (error) {
+                console.error('Error loading services:', error);
+                // Alert visual si no hay conexión
+                document.body.insertAdjacentHTML('afterbegin', `
+                    <div style="background:#ef4444; color:white; padding:0.5rem; text-align:center; position:sticky; top:0; z-index:9999;">
+                        ⚠️ ERROR DE CONEXIÓN CON EL SERVIDOR (${serverUrl})
+                    </div>
+                `);
+            }
+
+            // Set min date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('appointmentDate').min = today;
+
+            // CHECK FOR DNI IN URL PARAMS (Directly)
+            const urlParams = new URLSearchParams(window.location.search);
+            const dniParam = urlParams.get('dni');
+            if (dniParam) {
+                console.log("DNI detectado para búsqueda automática:", dniParam);
+                document.getElementById('searchDni').value = String(dniParam).trim();
+                setTimeout(searchPatient, 300); // Pequeño delay para que cargue el DOM
+            }
+        };
+
+        async function searchPatient() {
+            const dni = document.getElementById('searchDni').value.trim();
+            if (!dni) {
+                alert('Ingrese un DNI');
+                return;
+            }
+
+            try {
+                const res = await apiFetch(`/api/patients/search/${dni}`);
+                const data = await res.json();
+
+                const resultDiv = document.getElementById('patientResult');
+                const registerForm = document.getElementById('registerForm');
+                const appointmentCard = document.getElementById('appointmentCard');
+
+                if (data.found) {
+                    // Patient found
+                    currentPatient = data.patient;
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            ✅ Paciente encontrado: <strong>${data.patient.full_name}</strong>
+                        </div>
+                        <div class="patient-info">
+                            <h3>${data.patient.full_name}</h3>
+                            <p><strong>DNI:</strong> ${data.patient.dni}</p>
+                            <p><strong>Teléfono:</strong> ${data.patient.phone || 'No registrado'}</p>
+                            <p><strong>Email:</strong> ${data.patient.email || 'No registrado'}</p>
+                        </div>
+                    `;
+                    registerForm.style.display = 'none';
+                    appointmentCard.style.display = 'block';
+
+                    // Update appointment card
+                    document.getElementById('currentPatientInfo').innerHTML = `
+                        <div class="patient-info">
+                            <h3>Paciente: ${data.patient.full_name}</h3>
+                            <p>DNI: ${data.patient.dni}</p>
+                        </div>
+                    `;
+                } else {
+                    // Patient not found
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-info">
+                            ℹ️ Paciente no encontrado. Complete el formulario para registrarlo.
+                        </div>
+                    `;
+                    registerForm.style.display = 'block';
+                    appointmentCard.style.display = 'none';
+                    currentPatient = null;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al buscar paciente');
+            }
+        }
+
+        async function registerPatient() {
+            const dni = document.getElementById('searchDni').value.trim();
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!firstName || !lastName) {
+                alert('Complete nombre y apellido');
+                return;
+            }
+
+            try {
+                const res = await apiFetch('/api/patients', {
+                    method: 'POST',
+                    body: JSON.stringify({ dni, first_name: firstName, last_name: lastName, phone, email })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    currentPatient = data.patient;
+                    document.getElementById('patientResult').innerHTML = `
+                        <div class="alert alert-success">
+                            ✅ Paciente registrado exitosamente: <strong>${data.patient.full_name}</strong>
+                        </div>
+                    `;
+                    document.getElementById('registerForm').style.display = 'none';
+                    document.getElementById('appointmentCard').style.display = 'block';
+
+                    document.getElementById('currentPatientInfo').innerHTML = `
+                        <div class="patient-info">
+                            <h3>Paciente: ${data.patient.full_name}</h3>
+                            <p>DNI: ${data.patient.dni}</p>
+                        </div>
+                    `;
+                } else {
+                    alert(data.error || 'Error al registrar paciente');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al registrar paciente');
+            }
+        }
+
+        async function createAppointment() {
+            if (!currentPatient) {
+                alert('Primero busque o registre un paciente');
+                return;
+            }
+
+            const date = document.getElementById('appointmentDate').value;
+            const time = document.getElementById('appointmentTime').value;
+            const serviceId = document.getElementById('serviceSelect').value;
+            const specialty = document.getElementById('specialty').value;
+            const notes = document.getElementById('notes').value;
+
+            if (!date || !time || !serviceId) {
+                alert('Complete fecha, hora y servicio');
+                return;
+            }
+
+            try {
+                const res = await apiFetch('/api/appointments', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        dni: currentPatient.dni,
+                        service_id: parseInt(serviceId),
+                        date: date,
+                        time: time,
+                        specialty: specialty,
+                        notes: notes
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(`✅ Turno agendado exitosamente para ${currentPatient.full_name}\n\nFecha: ${date}\nHora: ${time}\nEspecialidad: ${specialty}`);
+
+                    // Reset form
+                    document.getElementById('appointmentDate').value = '';
+                    document.getElementById('appointmentTime').value = '';
+                    document.getElementById('specialty').value = 'Consulta General';
+                    document.getElementById('notes').value = '';
+                } else {
+                    alert(data.error || 'Error al agendar turno');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al agendar turno');
+            }
+        }
+    </script>
+    <img src="logo_spina.png"
+        style="position:fixed; bottom:20px; right:20px; height:50px; opacity:0.25; pointer-events:none; z-index:9999;"
+        alt="Watermark">
+</body>
+
+</html>
